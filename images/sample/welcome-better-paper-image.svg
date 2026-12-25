@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="300" rx="20" fill="url(#bg)"/>
+  <circle cx="710" cy="60" r="90" fill="#ffffff" fill-opacity="0.08"/>
+  <circle cx="90" cy="250" r="110" fill="#ffffff" fill-opacity="0.08"/>
+  <text x="400" y="132" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, PingFang SC, sans-serif" font-size="40" font-weight="700">Better Paper Image</text>
+  <text x="400" y="182" text-anchor="middle" fill="#e0f2fe" font-family="Segoe UI, PingFang SC, sans-serif" font-size="20">GitHub + GitHub Pages + jsDelivr CDN 共享图床示例图片</text>
+  <text x="400" y="232" text-anchor="middle" fill="#bae6fd" font-family="Consolas, monospace" font-size="14">half-lang / better-paper-image</text>
+</svg>

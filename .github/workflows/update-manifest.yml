@@ -1,0 +1,106 @@
+name: Update Image Manifest
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'images/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-image-manifest
+  cancel-in-progress: false
+
+jobs:
+  build-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate manifest.json
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.avif'}
+          root = Path('images')
+          items = []
+
+          if root.exists():
+              for path in sorted(root.rglob('*')):
+                  if not path.is_file():
+                      continue
+                  if path.suffix.lower() not in IMAGE_EXTS:
+                      continue
+                  rel_posix = path.as_posix()
+                  folder = path.parent.relative_to(root).as_posix()
+                  if folder == '.':
+                      folder = ''
+
+                  # Get latest commit timestamp for this file
+                  ts = ''
+                  try:
+                      out = subprocess.check_output(
+                          ['git', 'log', '-1', '--format=%cI', '--', rel_posix],
+                          text=True,
+                      ).strip()
+                      ts = out
+                  except Exception:
+                      ts = ''
+
+                  if not ts:
+                      ts = datetime.datetime.fromtimestamp(
+                          path.stat().st_mtime, tz=datetime.timezone.utc
+                      ).isoformat().replace('+00:00', 'Z')
+
+                  items.append({
+                      'name': path.name,
+                      'path': rel_posix,
+                      'folder': folder,
+                      'size': path.stat().st_size,
+                      'ext': path.suffix.lower().lstrip('.'),
+                      'updatedAt': ts,
+                  })
+
+          items.sort(key=lambda x: (x['updatedAt'], x['path']), reverse=True)
+
+          repo_full = os.environ.get('GITHUB_REPOSITORY', 'half-lang/better-paper-image')
+          owner, repo = repo_full.split('/', 1)
+          manifest = {
+              'owner': owner,
+              'repo': repo,
+              'branch': 'main',
+              'updatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z'),
+              'count': len(items),
+              'images': items,
+          }
+
+          with open('manifest.json', 'w', encoding='utf-8') as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+
+          print(f"Generated manifest.json with {len(items)} image(s).")
+          PY
+
+      - name: Commit updated manifest
+        run: |
+          if git diff --quiet manifest.json; then
+            echo "No manifest changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "chore: update image manifest [skip ci]"
+          git push
