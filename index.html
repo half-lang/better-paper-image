@@ -120,6 +120,12 @@
       color: #fff;
     }
     .btn-primary:hover { background: var(--primary-hover); }
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+    .btn-soft:hover { background: #dbeafe; }
     .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -141,18 +147,20 @@
       font-size: 13px;
       color: var(--muted);
     }
-    .upload-controls input[type="text"] {
+    .upload-controls input[type="text"],
+    .upload-controls select {
       padding: 6px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 13px;
-      width: 150px;
       color: var(--text);
+      background: var(--surface);
     }
+    .upload-controls input[type="text"] { width: 170px; }
     .dropzone {
       border: 2px dashed #cbd5e1;
       border-radius: 10px;
-      padding: 28px 16px;
+      padding: 26px 16px;
       text-align: center;
       background: #f8fafc;
       cursor: pointer;
@@ -196,6 +204,55 @@
       font-size: 13px;
     }
     .upload-item.error { border-color: #fecaca; background: #fef2f2; color: var(--danger); }
+
+    /* Folder Bar */
+    .folder-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .folder-bar-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .folder-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .folder-chip:hover {
+      background: var(--surface-2);
+      border-color: #cbd5e1;
+    }
+    .folder-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .folder-chip .count {
+      font-size: 11px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .folder-chip.active .count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
 
     /* Toolbar */
     .toolbar {
@@ -324,7 +381,16 @@
     .modal p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
     .modal .field { margin-bottom: 12px; }
     .modal label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    .modal input { width: 100%; }
+    .modal input, .modal select { width: 100%; }
+    .path-preview {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: Consolas, Menlo, monospace;
+      word-break: break-all;
+    }
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
     /* Lightbox */
@@ -383,11 +449,12 @@
         <div class="brand-logo">BP</div>
         <div>
           <h1>Better Paper Image</h1>
-          <small>共享图床 · 浏览 / 一键复制外链 / 下载 / 网页上传</small>
+          <small>共享图床 · 浏览 / 目录整理 / 一键复制外链 / 下载 / 网页上传</small>
         </div>
       </div>
       <div class="header-actions">
         <span id="tokenStatus" class="token-badge">仅浏览模式（未配置 Token）</span>
+        <button class="btn btn-soft" id="headerNewFolderBtn">+ 新建目录</button>
         <button class="btn" id="openSettingsBtn">上传配置 (Token)</button>
         <a class="btn" href="https://github.com/half-lang/better-paper-image" target="_blank" rel="noopener">GitHub 仓库</a>
       </div>
@@ -400,10 +467,14 @@
       <div class="upload-header">
         <h2>快捷上传图片</h2>
         <div class="upload-controls">
-          <label>
-            子目录：
-            <input type="text" id="folderInput" placeholder="如 2026/12 或 figures" />
+          <label style="display:inline-flex;align-items:center;gap:6px;">
+            目标目录：
+            <select id="uploadFolderSelect" title="快速选择已有目录">
+              <option value="">images/ (根目录)</option>
+            </select>
           </label>
+          <input type="text" id="folderInput" placeholder="或直接输入如 2026/12" title="支持自定义多层路径，上传时自动创建" />
+          <button class="btn btn-sm btn-soft" id="uploadNewFolderBtn" type="button">+ 新建目录</button>
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
             <input type="checkbox" id="prefixToggle" checked />
             自动加时间戳防重名
@@ -414,13 +485,17 @@
       <div id="dropzone" class="dropzone">
         <input type="file" id="fileInput" accept="image/*" multiple hidden />
         <p class="title">点击选择图片、拖拽到此处，或直接按 Ctrl + V 粘贴截图</p>
-        <p class="hint">支持 PNG / JPG / WebP / GIF / SVG（单图建议 ≤ 20 MB）；上传前请在右上角配置具备本仓库写入权限的 GitHub Token</p>
+        <p class="hint">图片将上传至 <code id="uploadTargetPreview">images/</code>；支持 PNG / JPG / WebP / GIF / SVG（单图建议 ≤ 20 MB）</p>
       </div>
       <div id="uploadResults" class="upload-results"></div>
     </section>
 
     <!-- Gallery Card -->
     <section class="card">
+      <div id="folderBar" class="folder-bar">
+        <span class="folder-bar-label">目录分类：</span>
+      </div>
+
       <div class="toolbar">
         <div class="toolbar-left">
           <input type="search" id="searchInput" class="input" placeholder="搜索文件名或目录..." style="width:220px;" />
@@ -435,13 +510,13 @@
         </div>
         <div class="toolbar-right">
           <span id="statsText" class="stats">加载中...</span>
-          <button class="btn btn-sm" id="refreshApiBtn" title="直接调用 GitHub API 获取最新文件列表">实时刷新</button>
+          <button class="btn btn-sm" id="refreshApiBtn" title="直接调用 GitHub API 获取最新文件与目录列表">实时刷新</button>
         </div>
       </div>
 
       <div id="gallery" class="grid"></div>
       <div id="emptyState" class="empty" style="display:none;">
-        暂无图片。你可以通过上方拖拽/粘贴上传，或使用 PicGo / PicList 上传到仓库的 <code>images/</code> 目录。
+        当前目录下暂无图片。你可以直接拖拽/粘贴图片到上方上传区，或切换其他目录浏览。
       </div>
     </section>
   </main>
@@ -466,6 +541,56 @@
     </div>
   </div>
 
+  <!-- Create Folder Modal -->
+  <div id="newFolderModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>新建图片目录</h3>
+      <p>
+        将在仓库中创建对应子目录（自动写入 <code>.gitkeep</code> 占位文件），创建后即可直接选择该目录上传或整理图片。
+      </p>
+      <div class="field">
+        <label for="parentFolderSelect">父目录</label>
+        <select id="parentFolderSelect" class="input">
+          <option value="">images/（根目录）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="newFolderNameInput">新目录名称（支持多级路径，如 <code>cvpr2026/ablation</code> 或 <code>论文方法图</code>）</label>
+        <input type="text" id="newFolderNameInput" class="input" placeholder="例如：figures 或 2026/paper1" />
+      </div>
+      <div class="field">
+        <label>最终仓库路径预览</label>
+        <div id="newFolderPreview" class="path-preview">images/</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="closeNewFolderBtn">取消</button>
+        <button class="btn btn-primary" id="confirmNewFolderBtn">创建目录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Move Image Modal -->
+  <div id="moveModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>移动图片到其他目录</h3>
+      <p id="moveSourceInfo"></p>
+      <div class="field">
+        <label for="moveFolderSelect">选择目标目录</label>
+        <select id="moveFolderSelect" class="input">
+          <option value="">images/（根目录）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="moveCustomFolderInput">或输入新目录路径（留空则使用上方选择的目录）</label>
+        <input type="text" id="moveCustomFolderInput" class="input" placeholder="例如：paper1/experiments" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="closeMoveBtn">取消</button>
+        <button class="btn btn-primary" id="confirmMoveBtn">确认移动</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Lightbox Modal -->
   <div id="lightboxModal" class="modal-backdrop">
     <div class="lightbox-box">
@@ -475,6 +600,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm" id="lbCopyUrl">复制链接</button>
           <button class="btn btn-sm" id="lbCopyMd">复制 Markdown</button>
+          <button class="btn btn-sm" id="lbMove">移动目录</button>
           <button class="btn btn-sm btn-primary" id="lbDownload">下载原图</button>
           <button class="btn btn-sm" id="lbClose">关闭</button>
         </div>
@@ -494,23 +620,38 @@
 
     const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif']);
     let allImages = [];
+    let manifestFolders = [];
     let currentLightboxItem = null;
+    let currentMoveItem = null;
 
     const els = {
       tokenStatus: document.getElementById('tokenStatus'),
       tokenInput: document.getElementById('tokenInput'),
       settingsModal: document.getElementById('settingsModal'),
+      uploadFolderSelect: document.getElementById('uploadFolderSelect'),
       folderInput: document.getElementById('folderInput'),
+      uploadTargetPreview: document.getElementById('uploadTargetPreview'),
       prefixToggle: document.getElementById('prefixToggle'),
       dropzone: document.getElementById('dropzone'),
       fileInput: document.getElementById('fileInput'),
       uploadResults: document.getElementById('uploadResults'),
+      folderBar: document.getElementById('folderBar'),
       searchInput: document.getElementById('searchInput'),
       folderFilter: document.getElementById('folderFilter'),
       linkMode: document.getElementById('linkMode'),
       statsText: document.getElementById('statsText'),
       gallery: document.getElementById('gallery'),
       emptyState: document.getElementById('emptyState'),
+      newFolderModal: document.getElementById('newFolderModal'),
+      parentFolderSelect: document.getElementById('parentFolderSelect'),
+      newFolderNameInput: document.getElementById('newFolderNameInput'),
+      newFolderPreview: document.getElementById('newFolderPreview'),
+      confirmNewFolderBtn: document.getElementById('confirmNewFolderBtn'),
+      moveModal: document.getElementById('moveModal'),
+      moveSourceInfo: document.getElementById('moveSourceInfo'),
+      moveFolderSelect: document.getElementById('moveFolderSelect'),
+      moveCustomFolderInput: document.getElementById('moveCustomFolderInput'),
+      confirmMoveBtn: document.getElementById('confirmMoveBtn'),
       lightboxModal: document.getElementById('lightboxModal'),
       lightboxImg: document.getElementById('lightboxImg'),
       lightboxTitle: document.getElementById('lightboxTitle'),
@@ -519,10 +660,22 @@
 
     // Default folder: YYYY/MM
     const now = new Date();
-    els.folderInput.value = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const defaultDateFolder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+    els.folderInput.value = defaultDateFolder;
 
     function getToken() {
       return localStorage.getItem('bpi_gh_token') || '';
+    }
+
+    function requireToken() {
+      const token = getToken();
+      if (!token) {
+        showToast('请先配置 GitHub Token 后再执行写入操作');
+        els.tokenInput.value = '';
+        els.settingsModal.classList.add('open');
+        return null;
+      }
+      return token;
     }
 
     function updateTokenBadge() {
@@ -536,7 +689,29 @@
       els.toast.textContent = msg;
       els.toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+    }
+
+    function normalizeFolderPath(raw) {
+      return String(raw || '')
+        .trim()
+        .replace(/\\/g, '/')
+        .replace(/\/+/g, '/')
+        .replace(/^\/+|\/+$/g, '');
+    }
+
+    function validateFolderPath(folderPath) {
+      if (!folderPath) return { ok: false, error: '目录名称不能为空' };
+      const segments = folderPath.split('/');
+      for (const seg of segments) {
+        if (!seg || seg === '.' || seg === '..') {
+          return { ok: false, error: '目录名不能包含 . 或 .. 路径段' };
+        }
+        if (/[?#%*:"<>|]/.test(seg)) {
+          return { ok: false, error: '目录名不能包含 ? # % * : " < > | 等特殊字符' };
+        }
+      }
+      return { ok: true, path: folderPath };
     }
 
     function encodePath(path) {
@@ -606,30 +781,152 @@
       }
     }
 
-    function populateFolderFilter() {
-      const current = els.folderFilter.value;
-      const folders = Array.from(new Set(allImages.map(i => i.folder || '(根目录)'))).sort();
+    function getAllFolders() {
+      const set = new Set();
+      for (const f of manifestFolders) {
+        const norm = normalizeFolderPath(f);
+        if (norm) set.add(norm);
+      }
+      for (const item of allImages) {
+        const norm = normalizeFolderPath(item.folder);
+        if (norm) set.add(norm);
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+    }
+
+    function updateUploadTargetPreview() {
+      const clean = normalizeFolderPath(els.folderInput.value);
+      els.uploadTargetPreview.textContent = clean ? `${CONFIG.rootDir}/${clean}/` : `${CONFIG.rootDir}/`;
+      const folders = getAllFolders();
+      if (clean === '') {
+        els.uploadFolderSelect.value = '';
+      } else if (folders.includes(clean)) {
+        els.uploadFolderSelect.value = clean;
+      } else {
+        els.uploadFolderSelect.value = '__custom__';
+      }
+    }
+
+    function renderFolderControls() {
+      const folders = getAllFolders();
+      const currentFilter = els.folderFilter.value;
+      const hasRootImages = allImages.some(i => !i.folder);
+
+      // 1. Gallery filter dropdown
       els.folderFilter.innerHTML = '<option value="">全部目录</option>';
+      if (hasRootImages) {
+        const rootOpt = document.createElement('option');
+        rootOpt.value = '__root__';
+        rootOpt.textContent = '(根目录 images/)';
+        els.folderFilter.appendChild(rootOpt);
+      }
       for (const f of folders) {
         const opt = document.createElement('option');
         opt.value = f;
         opt.textContent = f;
         els.folderFilter.appendChild(opt);
       }
-      if (folders.includes(current)) els.folderFilter.value = current;
+      if (currentFilter && (currentFilter === '__root__' || folders.includes(currentFilter))) {
+        els.folderFilter.value = currentFilter;
+      }
+
+      // 2. Upload folder quick-select dropdown
+      const currentUploadFolder = normalizeFolderPath(els.folderInput.value);
+      els.uploadFolderSelect.innerHTML = '<option value="">images/ (根目录)</option>';
+      for (const f of folders) {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = `images/${f}`;
+        els.uploadFolderSelect.appendChild(opt);
+      }
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = '自定义路径（使用右侧输入框）';
+      els.uploadFolderSelect.appendChild(customOpt);
+      updateUploadTargetPreview();
+
+      // 3. Parent folder select & Move folder select
+      for (const sel of [els.parentFolderSelect, els.moveFolderSelect]) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">images/（根目录）</option>';
+        for (const f of folders) {
+          const opt = document.createElement('option');
+          opt.value = f;
+          opt.textContent = `images/${f}/`;
+          sel.appendChild(opt);
+        }
+        if (folders.includes(prev)) sel.value = prev;
+      }
+
+      // 4. Folder chips bar
+      els.folderBar.innerHTML = '';
+      const label = document.createElement('span');
+      label.className = 'folder-bar-label';
+      label.textContent = '目录分类：';
+      els.folderBar.appendChild(label);
+
+      const countByFolder = new Map();
+      let rootCount = 0;
+      for (const img of allImages) {
+        const f = normalizeFolderPath(img.folder);
+        if (!f) rootCount++;
+        else countByFolder.set(f, (countByFolder.get(f) || 0) + 1);
+      }
+
+      const makeChip = (text, value, count) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'folder-chip' + (els.folderFilter.value === value ? ' active' : '');
+        const spanName = document.createElement('span');
+        spanName.textContent = text;
+        const spanCount = document.createElement('span');
+        spanCount.className = 'count';
+        spanCount.textContent = String(count);
+        btn.append(spanName, spanCount);
+        btn.onclick = () => {
+          els.folderFilter.value = value;
+          // Sync upload target folder when clicking a concrete folder chip
+          if (value === '__root__') {
+            els.folderInput.value = '';
+            updateUploadTargetPreview();
+          } else if (value) {
+            els.folderInput.value = value;
+            updateUploadTargetPreview();
+          }
+          renderFolderControls();
+          renderGallery();
+        };
+        return btn;
+      };
+
+      els.folderBar.appendChild(makeChip('全部', '', allImages.length));
+      if (rootCount > 0) {
+        els.folderBar.appendChild(makeChip('根目录', '__root__', rootCount));
+      }
+      for (const f of folders) {
+        els.folderBar.appendChild(makeChip(f, f, countByFolder.get(f) || 0));
+      }
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn btn-sm btn-soft';
+      addBtn.textContent = '+ 新建目录';
+      addBtn.onclick = openNewFolderModal;
+      els.folderBar.appendChild(addBtn);
     }
 
     function renderGallery() {
       const q = els.searchInput.value.trim().toLowerCase();
       const folder = els.folderFilter.value;
       const filtered = allImages.filter(item => {
-        const itemFolder = item.folder || '(根目录)';
-        if (folder && itemFolder !== folder) return false;
+        const itemFolder = normalizeFolderPath(item.folder);
+        if (folder === '__root__' && itemFolder !== '') return false;
+        if (folder && folder !== '__root__' && itemFolder !== folder) return false;
         if (q && !item.name.toLowerCase().includes(q) && !item.path.toLowerCase().includes(q)) return false;
         return true;
       });
 
-      els.statsText.textContent = `共 ${allImages.length} 张图片（当前显示 ${filtered.length} 张）`;
+      els.statsText.textContent = `共 ${allImages.length} 张图片，${getAllFolders().length} 个目录（当前显示 ${filtered.length} 张）`;
       els.gallery.innerHTML = '';
 
       if (filtered.length === 0) {
@@ -686,12 +983,18 @@
         btnMd.textContent = 'Markdown';
         btnMd.onclick = () => copyText(`![${item.name}](${getPreferredUrl(item.path)})`, 'Markdown');
 
+        const btnMove = document.createElement('button');
+        btnMove.className = 'btn btn-sm';
+        btnMove.textContent = '移动';
+        btnMove.title = '移动到其他目录';
+        btnMove.onclick = () => openMoveModal(item);
+
         const btnDl = document.createElement('button');
         btnDl.className = 'btn btn-sm btn-primary';
         btnDl.textContent = '下载';
         btnDl.onclick = () => downloadImage(item);
 
-        actions.append(btnUrl, btnMd, btnDl);
+        actions.append(btnUrl, btnMd, btnMove, btnDl);
         body.append(nameEl, metaEl, actions);
         card.append(thumbWrap, body);
         frag.appendChild(card);
@@ -705,7 +1008,8 @@
         if (!res.ok) throw new Error('manifest unavailable');
         const data = await res.json();
         allImages = Array.isArray(data.images) ? data.images : [];
-        populateFolderFilter();
+        manifestFolders = Array.isArray(data.folders) ? data.folders : [];
+        renderFolderControls();
         renderGallery();
       } catch {
         await loadFromGitHubApi();
@@ -725,7 +1029,14 @@
         );
         if (!res.ok) throw new Error(`GitHub API ${res.status}`);
         const data = await res.json();
-        const items = (data.tree || [])
+        const tree = data.tree || [];
+
+        const folders = tree
+          .filter(node => node.type === 'tree' && node.path.startsWith(`${CONFIG.rootDir}/`))
+          .map(node => node.path.slice(CONFIG.rootDir.length + 1))
+          .filter(Boolean);
+
+        const items = tree
           .filter(node => node.type === 'blob' && node.path.startsWith(`${CONFIG.rootDir}/`))
           .filter(node => {
             const ext = node.path.split('.').pop().toLowerCase();
@@ -746,13 +1057,231 @@
           })
           .reverse();
 
+        manifestFolders = folders;
         allImages = items;
-        populateFolderFilter();
+        renderFolderControls();
         renderGallery();
-        showToast('已从 GitHub API 同步最新列表');
+        showToast('已从 GitHub API 同步最新目录与图片');
       } catch (err) {
         els.statsText.textContent = '加载失败（可能触发 GitHub API 频率限制）';
         showToast(`刷新失败: ${err.message}`);
+      }
+    }
+
+    // Create Folder logic
+    function openNewFolderModal() {
+      const activeFolder = els.folderFilter.value;
+      els.parentFolderSelect.value = (activeFolder && activeFolder !== '__root__') ? activeFolder : '';
+      els.newFolderNameInput.value = '';
+      updateNewFolderPreview();
+      els.newFolderModal.classList.add('open');
+      setTimeout(() => els.newFolderNameInput.focus(), 50);
+    }
+
+    function getNewFolderTarget() {
+      const parent = normalizeFolderPath(els.parentFolderSelect.value);
+      const child = normalizeFolderPath(els.newFolderNameInput.value);
+      return parent && child ? `${parent}/${child}` : (child || parent);
+    }
+
+    function updateNewFolderPreview() {
+      const target = getNewFolderTarget();
+      els.newFolderPreview.textContent = target ? `${CONFIG.rootDir}/${target}/` : `${CONFIG.rootDir}/`;
+    }
+
+    async function createFolder() {
+      const token = requireToken();
+      if (!token) return;
+
+      const rawChild = normalizeFolderPath(els.newFolderNameInput.value);
+      const vChild = validateFolderPath(rawChild);
+      if (!vChild.ok) {
+        showToast(vChild.error);
+        return;
+      }
+
+      const targetFolder = getNewFolderTarget();
+      const vFull = validateFolderPath(targetFolder);
+      if (!vFull.ok) {
+        showToast(vFull.error);
+        return;
+      }
+
+      const gitkeepPath = `${CONFIG.rootDir}/${targetFolder}/.gitkeep`;
+      els.confirmNewFolderBtn.disabled = true;
+      els.confirmNewFolderBtn.textContent = '创建中...';
+
+      try {
+        const apiUrl = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(gitkeepPath)}`;
+        const res = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: `chore: create folder ${CONFIG.rootDir}/${targetFolder}`,
+            content: '',
+            branch: CONFIG.branch
+          })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          if (res.status === 422) {
+            // Already exists
+            if (!manifestFolders.includes(targetFolder)) manifestFolders.push(targetFolder);
+            els.folderInput.value = targetFolder;
+            els.folderFilter.value = targetFolder;
+            renderFolderControls();
+            renderGallery();
+            els.newFolderModal.classList.remove('open');
+            showToast(`目录 ${targetFolder} 已存在，已为你选中`);
+            return;
+          }
+          throw new Error(errData.message || `HTTP ${res.status}`);
+        }
+
+        // Also add any intermediate parent folders for tidy display
+        const parts = targetFolder.split('/');
+        for (let i = 1; i <= parts.length; i++) {
+          const sub = parts.slice(0, i).join('/');
+          if (!manifestFolders.includes(sub)) manifestFolders.push(sub);
+        }
+
+        els.folderInput.value = targetFolder;
+        els.folderFilter.value = targetFolder;
+        renderFolderControls();
+        renderGallery();
+        els.newFolderModal.classList.remove('open');
+        showToast(`已新建目录：${targetFolder}`);
+      } catch (err) {
+        showToast(`新建目录失败：${err.message}`);
+      } finally {
+        els.confirmNewFolderBtn.disabled = false;
+        els.confirmNewFolderBtn.textContent = '创建目录';
+      }
+    }
+
+    // Move Image logic
+    function openMoveModal(item) {
+      currentMoveItem = item;
+      els.moveSourceInfo.textContent = `当前图片：${item.path}`;
+      els.moveFolderSelect.value = normalizeFolderPath(item.folder);
+      els.moveCustomFolderInput.value = '';
+      els.moveModal.classList.add('open');
+    }
+
+    async function moveImage() {
+      if (!currentMoveItem) return;
+      const token = requireToken();
+      if (!token) return;
+
+      const customRaw = normalizeFolderPath(els.moveCustomFolderInput.value);
+      let destFolder = normalizeFolderPath(els.moveFolderSelect.value);
+      if (customRaw) {
+        const v = validateFolderPath(customRaw);
+        if (!v.ok) {
+          showToast(v.error);
+          return;
+        }
+        destFolder = v.path;
+      }
+
+      const oldPath = currentMoveItem.path;
+      const newPath = destFolder ? `${CONFIG.rootDir}/${destFolder}/${currentMoveItem.name}` : `${CONFIG.rootDir}/${currentMoveItem.name}`;
+      if (newPath === oldPath) {
+        showToast('目标目录与当前目录相同');
+        return;
+      }
+
+      els.confirmMoveBtn.disabled = true;
+      els.confirmMoveBtn.textContent = '移动中...';
+
+      try {
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+
+        // 1. Get metadata & SHA of existing file
+        const getRes = await fetch(
+          `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}?ref=${encodeURIComponent(CONFIG.branch)}`,
+          { headers }
+        );
+        if (!getRes.ok) {
+          const e = await getRes.json().catch(() => ({}));
+          throw new Error(e.message || `获取原文件失败 (${getRes.status})`);
+        }
+        const meta = await getRes.json();
+        let base64Content = (meta.content || '').replace(/\n/g, '');
+
+        // Fallback to Git Blobs API for files > 1 MB
+        if (!base64Content && meta.sha) {
+          const blobRes = await fetch(
+            `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/git/blobs/${meta.sha}`,
+            { headers }
+          );
+          if (!blobRes.ok) throw new Error(`读取文件数据失败 (${blobRes.status})`);
+          const blobData = await blobRes.json();
+          base64Content = (blobData.content || '').replace(/\n/g, '');
+        }
+        if (!base64Content) throw new Error('无法读取原文件二进制内容');
+
+        // 2. Create file at new destination
+        const putRes = await fetch(
+          `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(newPath)}`,
+          {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({
+              message: `move: ${oldPath} -> ${newPath}`,
+              content: base64Content,
+              branch: CONFIG.branch
+            })
+          }
+        );
+        if (!putRes.ok) {
+          const e = await putRes.json().catch(() => ({}));
+          throw new Error(e.message || `写入目标路径失败 (${putRes.status})`);
+        }
+
+        // 3. Delete original file
+        const delRes = await fetch(
+          `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}`,
+          {
+            method: 'DELETE',
+            headers,
+            body: JSON.stringify({
+              message: `move: remove old ${oldPath}`,
+              sha: meta.sha,
+              branch: CONFIG.branch
+            })
+          }
+        );
+        if (!delRes.ok) {
+          const e = await delRes.json().catch(() => ({}));
+          throw new Error(`新文件已创建，但删除旧文件失败：${e.message || delRes.status}`);
+        }
+
+        // Update local state
+        currentMoveItem.path = newPath;
+        currentMoveItem.folder = destFolder;
+        if (destFolder && !manifestFolders.includes(destFolder)) {
+          manifestFolders.push(destFolder);
+        }
+        els.moveModal.classList.remove('open');
+        els.lightboxModal.classList.remove('open');
+        renderFolderControls();
+        renderGallery();
+        showToast(`已移动到 ${destFolder || 'images/'}`);
+      } catch (err) {
+        showToast(`移动失败：${err.message}`);
+      } finally {
+        els.confirmMoveBtn.disabled = false;
+        els.confirmMoveBtn.textContent = '确认移动';
       }
     }
 
@@ -791,15 +1320,17 @@
         return;
       }
 
-      const token = getToken();
-      if (!token) {
-        showToast('请先配置 GitHub Token 后再上传');
-        els.tokenInput.value = '';
-        els.settingsModal.classList.add('open');
-        return;
-      }
+      const token = requireToken();
+      if (!token) return;
 
-      const cleanFolder = els.folderInput.value.trim().replace(/^\/+|\/+$/g, '');
+      const cleanFolder = normalizeFolderPath(els.folderInput.value);
+      if (cleanFolder) {
+        const v = validateFolderPath(cleanFolder);
+        if (!v.ok) {
+          showToast(v.error);
+          return;
+        }
+      }
       const addPrefix = els.prefixToggle.checked;
 
       for (const file of files) {
@@ -846,7 +1377,10 @@
             updatedAt: new Date().toISOString()
           };
           allImages.unshift(newItem);
-          populateFolderFilter();
+          if (cleanFolder && !manifestFolders.includes(cleanFolder)) {
+            manifestFolders.push(cleanFolder);
+          }
+          renderFolderControls();
           renderGallery();
 
           row.innerHTML = '';
@@ -856,6 +1390,7 @@
           const code = document.createElement('code');
           code.textContent = fullPath;
           info.append(strong, code);
+
           const btns = document.createElement('div');
           btns.style.display = 'flex';
           btns.style.gap = '6px';
@@ -908,6 +1443,27 @@
       showToast('Token 已清除');
     };
 
+    document.getElementById('headerNewFolderBtn').onclick = openNewFolderModal;
+    document.getElementById('uploadNewFolderBtn').onclick = openNewFolderModal;
+    document.getElementById('closeNewFolderBtn').onclick = () => els.newFolderModal.classList.remove('open');
+    els.confirmNewFolderBtn.onclick = createFolder;
+    els.parentFolderSelect.onchange = updateNewFolderPreview;
+    els.newFolderNameInput.oninput = updateNewFolderPreview;
+    els.newFolderNameInput.onkeydown = e => { if (e.key === 'Enter') createFolder(); };
+
+    document.getElementById('closeMoveBtn').onclick = () => els.moveModal.classList.remove('open');
+    els.confirmMoveBtn.onclick = moveImage;
+
+    els.uploadFolderSelect.onchange = () => {
+      if (els.uploadFolderSelect.value === '__custom__') {
+        els.folderInput.focus();
+        return;
+      }
+      els.folderInput.value = els.uploadFolderSelect.value;
+      updateUploadTargetPreview();
+    };
+    els.folderInput.oninput = updateUploadTargetPreview;
+
     els.dropzone.onclick = () => els.fileInput.click();
     els.fileInput.onchange = e => {
       uploadFiles(e.target.files);
@@ -929,17 +1485,24 @@
     });
 
     els.searchInput.oninput = renderGallery;
-    els.folderFilter.onchange = renderGallery;
+    els.folderFilter.onchange = () => {
+      renderFolderControls();
+      renderGallery();
+    };
     document.getElementById('refreshApiBtn').onclick = loadFromGitHubApi;
 
     document.getElementById('lbCopyUrl').onclick = () => currentLightboxItem && copyText(getPreferredUrl(currentLightboxItem.path), '图片外链');
     document.getElementById('lbCopyMd').onclick = () => currentLightboxItem && copyText(`![${currentLightboxItem.name}](${getPreferredUrl(currentLightboxItem.path)})`, 'Markdown');
+    document.getElementById('lbMove').onclick = () => currentLightboxItem && openMoveModal(currentLightboxItem);
     document.getElementById('lbDownload').onclick = () => currentLightboxItem && downloadImage(currentLightboxItem);
     document.getElementById('lbClose').onclick = () => els.lightboxModal.classList.remove('open');
-    els.lightboxModal.onclick = e => { if (e.target === els.lightboxModal) els.lightboxModal.classList.remove('open'); };
-    els.settingsModal.onclick = e => { if (e.target === els.settingsModal) els.settingsModal.classList.remove('open'); };
+
+    for (const modal of [els.lightboxModal, els.settingsModal, els.newFolderModal, els.moveModal]) {
+      modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+    }
 
     updateTokenBadge();
+    updateUploadTargetPreview();
     loadFromManifest();
   </script>
 </body>

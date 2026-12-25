@@ -36,9 +36,15 @@ jobs:
           IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.avif'}
           root = Path('images')
           items = []
+          folders = set()
 
           if root.exists():
               for path in sorted(root.rglob('*')):
+                  if path.is_dir():
+                      rel_dir = path.relative_to(root).as_posix()
+                      if rel_dir and rel_dir != '.':
+                          folders.add(rel_dir)
+                      continue
                   if not path.is_file():
                       continue
                   if path.suffix.lower() not in IMAGE_EXTS:
@@ -47,6 +53,8 @@ jobs:
                   folder = path.parent.relative_to(root).as_posix()
                   if folder == '.':
                       folder = ''
+                  else:
+                      folders.add(folder)
 
                   # Get latest commit timestamp for this file
                   ts = ''
@@ -83,6 +91,7 @@ jobs:
               'branch': 'main',
               'updatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z'),
               'count': len(items),
+              'folders': sorted(folders),
               'images': items,
           }
 

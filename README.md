@@ -45,10 +45,11 @@
 
 ## 三、便捷上传图片的方法
 
-### 方法 1：在线网页端（免装软件，支持 Ctrl+V 粘贴截图）
+### 方法 1：在线网页端（免装软件，支持新建目录、整理与 Ctrl+V 粘贴截图）
 1. 打开 <https://half-lang.github.io/better-paper-image/>
 2. 点击右上角 **上传配置 (Token)**，填入具有本仓库写入权限的 Token（仅保存在本地浏览器）。
-3. 拖拽图片、点击选择，或直接按 `Ctrl + V` 粘贴截图，上传完成后即可一键复制 CDN / Markdown 链接。
+3. 点击 **+ 新建目录** 创建分类目录（支持多级路径如 `cvpr2026/ablation` 或中文目录名），点击目录标签即可一键筛选并设为默认上传目录；已有图片也可点击 **移动** 按钮归档到其他目录。
+4. 拖拽图片、点击选择，或直接按 `Ctrl + V` 粘贴截图，上传完成后即可一键复制 CDN / Markdown 链接。
 
 ### 方法 2：PicGo / PicList 客户端（写论文/Markdown 最顺手）
 下载 [PicList](https://piclist.cn/) 或 [PicGo](https://molunerfinn.com/PicGo/)，在「图床设置 → GitHub」中填写：
