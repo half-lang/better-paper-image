@@ -2,8 +2,8 @@
   "owner": "half-lang",
   "repo": "better-paper-image",
   "branch": "main",
-  "updatedAt": "2026-12-28T14:31:29.860281Z",
-  "count": 26,
+  "updatedAt": "2026-12-28T14:32:10.974146Z",
+  "count": 27,
   "folders": [
     "Loong_Analysis",
     "Loong_Analysis/Loong_FrameWork",
@@ -11,6 +11,14 @@
     "论文主图"
   ],
   "images": [
+    {
+      "name": "20261228143140_gl9m_37_数据叙事_在增长曲线上标出关键事件_ACL2026.png",
+      "path": "images/论文主图/20261228143140_gl9m_37_数据叙事_在增长曲线上标出关键事件_ACL2026.png",
+      "folder": "论文主图",
+      "size": 206403,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:31:41+08:00"
+    },
     {
       "name": "20261228143118_rxfo_36_机制示意_同起点和终点的两条路线_ICML2026.png",
       "path": "images/论文主图/20261228143118_rxfo_36_机制示意_同起点和终点的两条路线_ICML2026.png",
