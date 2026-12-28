@@ -2,8 +2,8 @@
   "owner": "half-lang",
   "repo": "better-paper-image",
   "branch": "main",
-  "updatedAt": "2026-12-28T14:36:53.430666Z",
-  "count": 37,
+  "updatedAt": "2026-12-28T14:41:02.013809Z",
+  "count": 38,
   "folders": [
     "Loong_Analysis",
     "Loong_Analysis/Loong_FrameWork",
@@ -11,6 +11,14 @@
     "论文主图"
   ],
   "images": [
+    {
+      "name": "20261228143657_oxsg_50_方法框架_从显微输入走到局部应用_CVPR2026.png",
+      "path": "images/论文主图/20261228143657_oxsg_50_方法框架_从显微输入走到局部应用_CVPR2026.png",
+      "folder": "论文主图",
+      "size": 803800,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:36:58+08:00"
+    },
     {
       "name": "20261228143625_4md4_49_机制示意_用可行域说明两种动作生成策略_AAAI2025.png",
       "path": "images/论文主图/20261228143625_4md4_49_机制示意_用可行域说明两种动作生成策略_AAAI2025.png",
