@@ -1,0 +1,9 @@
+name = "better-paper-image-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_OWNER = "half-lang"
+GITHUB_REPO = "better-paper-image"
+GITHUB_BRANCH = "main"
+ALLOWED_ORIGIN = "*"

@@ -19,27 +19,31 @@
 
 ---
 
-## 二、如何共享给他人使用
+## 二、开放给所有人使用（所有人可上传/下载/管理，仅管理员可删除）
 
-### 1. 仅共享浏览、引用与下载（推荐对外公开方式）
-由于本仓库已设置为 **Public** 并开启了 **GitHub Pages**：
-- 直接把在线图库地址发给他人：<https://half-lang.github.io/better-paper-image/>
-- 他人**无需注册或登录 GitHub**，即可搜索预览全部图片、一键复制外链/Markdown、以及一键下载原图。
+由于静态网页不能直接暴露你的 GitHub Token（会被 GitHub 自动吊销且任何人都可能误删仓库），仓库已内置**免费无服务器权限代理**，支持以下两种免费部署方式：
 
-### 2. 共享给熟人/团队成员一起上传图片（最安全推荐）
-进入仓库 `Settings` → `Collaborators` → 点击 **Add people**，输入对方的 GitHub 用户名邀请为协作者。对方接受邀请后：
-- 可直接用自己的账号在 GitHub 网页上传；
-- 或生成自己的 **Fine-grained Personal Access Token**（仅勾选本仓库 `Contents: Read and write`），填入在线网页端或 PicGo / PicList 即可上传。
+### 方案 A（推荐）：Cloudflare Workers（免费 10 万次/天，支持单图最高 15 MB）
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create Worker**。
+2. 将本仓库 `worker/worker.js` 的内容粘贴进去并部署，记下分配的 Worker URL（如 `https://better-paper-image-proxy.xxx.workers.dev`）。
+3. 在该 Worker 的 `Settings` → `Variables and Secrets` 添加两个 **Secret** 环境变量：
+   - `GITHUB_TOKEN`：仅授予 `half-lang/better-paper-image` 仓库 `Contents: Read and write` 权限的 Fine-grained PAT
+   - `ADMIN_PASSWORD`：你自己设置的管理员删除密码
+4. 将 Worker URL 填入 `index.html` 中的 `defaultApiBase` 并推送即可：
+   - **所有访客**打开 `https://half-lang.github.io/better-paper-image/` **无需登录、无需 Token**，即可直接上传、新建目录、移动图片整理、一键下载。
+   - **仅你本人**点击右上角 **管理员登录** 输入 `ADMIN_PASSWORD` 后才能删除图片或空目录；普通用户调用删除接口会被后端直接拦截（`403`）。
 
-### 3. 给没有 GitHub 账号的团队成员分发受限上传凭证（仅限可信小范围）
-如果你希望免加协作者，可前往 GitHub `Settings` → `Developer settings` → `Personal access tokens` → `Fine-grained tokens` 创建一个**仅限本仓库**的 Token：
-- Repository access：选择 **Only select repositories** → `better-paper-image`
-- Permissions → Repository permissions → **Contents**：设为 `Read and write`
-- 设置合理过期时间（如 30/90 天），发给可信成员粘贴到网页端「上传配置」或 PicGo 中使用。
-- ⚠️ **切勿**把 Token 写进代码或公开群聊，避免被滥用或误删图片；随时可在 GitHub 后台一键吊销。
+### 方案 B（最省事）：Vercel 一键导入（用 GitHub 账号直接登录）
+1. 打开 [Vercel](https://vercel.com/) 用 GitHub 登录 → **Add New Project** → 导入 `half-lang/better-paper-image`。
+2. 在 **Environment Variables** 中添加：
+   - `GITHUB_TOKEN`（Fine-grained PAT，需勾选 `better-paper-image` 且 `Contents: Read and write`）
+   - `ADMIN_PASSWORD`（你的管理员删除密码）
+3. 点击 **Deploy**，部署完成后直接把 Vercel 生成的网址分享给大家即可（前端与 `/api/*` 自动同源联动，无需修改代码；单图上限约 3.2 MB）。
 
-### 4. 面向公开社区征集图片
-任意 GitHub 用户都可以 Fork 本仓库，向 `images/` 目录添加图片后发起 **Pull Request**，由仓库管理员审核合并即可自动同步到在线图库。
+### 常见报错排查：`Resource not accessible by personal access token`
+原因：创建的 Fine-grained PAT 缺少仓库写入权限。请到 GitHub `Settings` → `Developer settings` → `Personal access tokens` → `Fine-grained tokens` 确认：
+1. **Repository access** 必须选中 `half-lang/better-paper-image`；
+2. **Repository permissions** → **Contents** 必须设为 **`Read and write`**（不能是 Read-only 或 No access）。
 
 ---
 

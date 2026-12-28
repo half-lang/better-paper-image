@@ -17,6 +17,7 @@
       --primary-soft: #eff6ff;
       --success: #16a34a;
       --danger: #dc2626;
+      --danger-soft: #fef2f2;
       --radius: 12px;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
     }
@@ -126,8 +127,28 @@
       color: var(--primary);
     }
     .btn-soft:hover { background: #dbeafe; }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: #fee2e2; }
     .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Status Badge */
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .mode-badge.public { background: #dcfce7; color: #166534; }
+    .mode-badge.admin { background: #fef3c7; color: #92400e; }
 
     /* Upload Zone */
     .upload-header {
@@ -173,17 +194,6 @@
     .dropzone p { margin: 4px 0; }
     .dropzone .title { font-weight: 600; color: var(--text); font-size: 15px; }
     .dropzone .hint { color: var(--muted); font-size: 13px; }
-    .token-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      color: var(--muted);
-    }
-    .token-badge.ok { background: #dcfce7; color: #166534; }
 
     .upload-results {
       margin-top: 14px;
@@ -284,7 +294,7 @@
     /* Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
       gap: 16px;
     }
     .img-card {
@@ -372,7 +382,7 @@
     .modal {
       background: var(--surface);
       border-radius: 14px;
-      max-width: 520px;
+      max-width: 540px;
       width: 100%;
       padding: 20px 22px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
@@ -390,6 +400,11 @@
       border-radius: 8px;
       font-family: Consolas, Menlo, monospace;
       word-break: break-all;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 14px 0;
     }
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
@@ -435,6 +450,8 @@
       pointer-events: none;
       transition: all 0.2s ease;
       z-index: 100;
+      max-width: 90vw;
+      text-align: center;
     }
     #toast.show {
       opacity: 1;
@@ -449,13 +466,14 @@
         <div class="brand-logo">BP</div>
         <div>
           <h1>Better Paper Image</h1>
-          <small>共享图床 · 浏览 / 目录整理 / 一键复制外链 / 下载 / 网页上传</small>
+          <small>开放共享图床 · 所有人可上传/下载/建目录整理 · 仅管理员可删除</small>
         </div>
       </div>
       <div class="header-actions">
-        <span id="tokenStatus" class="token-badge">仅浏览模式（未配置 Token）</span>
+        <span id="modeStatus" class="mode-badge">正在检测共享服务...</span>
         <button class="btn btn-soft" id="headerNewFolderBtn">+ 新建目录</button>
-        <button class="btn" id="openSettingsBtn">上传配置 (Token)</button>
+        <button class="btn" id="adminBtn">管理员</button>
+        <button class="btn" id="openSettingsBtn">连接设置</button>
         <a class="btn" href="https://github.com/half-lang/better-paper-image" target="_blank" rel="noopener">GitHub 仓库</a>
       </div>
     </div>
@@ -485,7 +503,7 @@
       <div id="dropzone" class="dropzone">
         <input type="file" id="fileInput" accept="image/*" multiple hidden />
         <p class="title">点击选择图片、拖拽到此处，或直接按 Ctrl + V 粘贴截图</p>
-        <p class="hint">图片将上传至 <code id="uploadTargetPreview">images/</code>；支持 PNG / JPG / WebP / GIF / SVG（单图建议 ≤ 20 MB）</p>
+        <p class="hint">图片将上传至 <code id="uploadTargetPreview">images/</code>；支持 PNG / JPG / WebP / GIF / SVG（公开上传防覆盖，安全共享）</p>
       </div>
       <div id="uploadResults" class="upload-results"></div>
     </section>
@@ -510,7 +528,8 @@
         </div>
         <div class="toolbar-right">
           <span id="statsText" class="stats">加载中...</span>
-          <button class="btn btn-sm" id="refreshApiBtn" title="直接调用 GitHub API 获取最新文件与目录列表">实时刷新</button>
+          <button class="btn btn-sm btn-danger" id="deleteEmptyFolderBtn" style="display:none;" title="仅管理员可删除空目录">删除当前空目录</button>
+          <button class="btn btn-sm" id="refreshBtn" title="获取最新目录与图片列表">实时刷新</button>
         </div>
       </div>
 
@@ -524,19 +543,49 @@
   <!-- Settings Modal -->
   <div id="settingsModal" class="modal-backdrop">
     <div class="modal">
-      <h3>配置 GitHub 上传 Token</h3>
+      <h3>连接设置（公开代理 / GitHub 直连）</h3>
       <p>
-        Token 仅保存在你当前浏览器的 <code>localStorage</code> 中，直接请求 GitHub 官方 API，不会经过任何第三方服务器。
-        建议使用 <strong>Fine-grained Personal Access Token</strong>，仅授予 <code>half-lang/better-paper-image</code> 仓库的 <code>Contents: Read and write</code> 权限。
+        <strong>推荐方案（对所有人免登录开放）：</strong>部署仓库内置的 Cloudflare Worker（<code>worker/worker.js</code>）或一键部署到 Vercel 后，所有人即可直接上传、建目录与移动整理，且仅管理员可删除。
       </p>
       <div class="field">
-        <label for="tokenInput">GitHub Personal Access Token</label>
+        <label for="apiBaseInput">公开代理地址（Cloudflare Worker URL，留空则自动检测同源 /api）</label>
+        <input type="url" id="apiBaseInput" class="input" placeholder="例如：https://better-paper-image-proxy.xxx.workers.dev" />
+      </div>
+      <div class="field" id="passcodeField" style="display:none;">
+        <label for="uploadPasscodeInput">上传口令（仅在服务端设置了 UPLOAD_PASSCODE 时需要）</label>
+        <input type="password" id="uploadPasscodeInput" class="input" placeholder="输入团队上传口令" />
+      </div>
+      <hr class="divider" />
+      <p>
+        <strong>备用方案（仅本地直连 GitHub）：</strong>未部署代理时，可填入个人 GitHub PAT（需开启仓库 <code>better-paper-image</code> 的 <strong>Contents: Read and write</strong> 权限）。
+      </p>
+      <div class="field">
+        <label for="tokenInput">GitHub Personal Access Token（可选）</label>
         <input type="password" id="tokenInput" class="input" placeholder="github_pat_... 或 ghp_..." />
       </div>
       <div class="modal-footer">
-        <button class="btn" id="clearTokenBtn">清除 Token</button>
+        <button class="btn" id="clearSettingsBtn">清空本地配置</button>
         <button class="btn" id="closeSettingsBtn">取消</button>
-        <button class="btn btn-primary" id="saveTokenBtn">保存</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">保存并重连</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>管理员身份验证（仅管理员可删除）</h3>
+      <p id="adminModalDesc">
+        输入你在服务端环境变量中配置的 <code>ADMIN_PASSWORD</code>。验证通过后，页面将显示图片与空目录的删除按钮（密码仅保存在当前浏览器本地）。
+      </p>
+      <div class="field">
+        <label for="adminPwdInput">管理员密码</label>
+        <input type="password" id="adminPwdInput" class="input" placeholder="输入 ADMIN_PASSWORD" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="adminLogoutBtn" style="display:none;">退出管理员</button>
+        <button class="btn" id="closeAdminBtn">取消</button>
+        <button class="btn btn-primary" id="confirmAdminBtn">验证登录</button>
       </div>
     </div>
   </div>
@@ -546,7 +595,7 @@
     <div class="modal">
       <h3>新建图片目录</h3>
       <p>
-        将在仓库中创建对应子目录（自动写入 <code>.gitkeep</code> 占位文件），创建后即可直接选择该目录上传或整理图片。
+        将在仓库中创建对应子目录（自动写入 <code>.gitkeep</code> 占位文件），创建后所有人都可以直接选择该目录上传或整理图片。
       </p>
       <div class="field">
         <label for="parentFolderSelect">父目录</label>
@@ -601,6 +650,7 @@
           <button class="btn btn-sm" id="lbCopyUrl">复制链接</button>
           <button class="btn btn-sm" id="lbCopyMd">复制 Markdown</button>
           <button class="btn btn-sm" id="lbMove">移动目录</button>
+          <button class="btn btn-sm btn-danger" id="lbDelete" style="display:none;">删除图片</button>
           <button class="btn btn-sm btn-primary" id="lbDownload">下载原图</button>
           <button class="btn btn-sm" id="lbClose">关闭</button>
         </div>
@@ -611,11 +661,18 @@
   <div id="toast"></div>
 
   <script>
+    /**
+     * 如果你使用 Cloudflare Workers 作为后端代理，只需把部署后的 Worker URL 填到下方 defaultApiBase 中
+     * （例如 'https://better-paper-image-proxy.yourname.workers.dev'）并推送到 GitHub，
+     * 所有访客打开 https://half-lang.github.io/better-paper-image/ 即可零配置直接上传和管理！
+     * 如果你是通过 Vercel 直接导入本仓库部署，留空即可（会自动使用同源 /api/*）。
+     */
     const CONFIG = {
       owner: 'half-lang',
       repo: 'better-paper-image',
       branch: 'main',
-      rootDir: 'images'
+      rootDir: 'images',
+      defaultApiBase: ''
     };
 
     const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif']);
@@ -624,10 +681,25 @@
     let currentLightboxItem = null;
     let currentMoveItem = null;
 
+    // Runtime backend state
+    let proxyEnabled = false;
+    let activeApiBase = ''; // '' means same-origin when proxyEnabled is true
+    let requiresUploadPasscode = false;
+    let isAdminVerified = false;
+
     const els = {
-      tokenStatus: document.getElementById('tokenStatus'),
+      modeStatus: document.getElementById('modeStatus'),
+      adminBtn: document.getElementById('adminBtn'),
       tokenInput: document.getElementById('tokenInput'),
+      apiBaseInput: document.getElementById('apiBaseInput'),
+      uploadPasscodeInput: document.getElementById('uploadPasscodeInput'),
+      passcodeField: document.getElementById('passcodeField'),
       settingsModal: document.getElementById('settingsModal'),
+      adminModal: document.getElementById('adminModal'),
+      adminModalDesc: document.getElementById('adminModalDesc'),
+      adminPwdInput: document.getElementById('adminPwdInput'),
+      adminLogoutBtn: document.getElementById('adminLogoutBtn'),
+      confirmAdminBtn: document.getElementById('confirmAdminBtn'),
       uploadFolderSelect: document.getElementById('uploadFolderSelect'),
       folderInput: document.getElementById('folderInput'),
       uploadTargetPreview: document.getElementById('uploadTargetPreview'),
@@ -640,6 +712,7 @@
       folderFilter: document.getElementById('folderFilter'),
       linkMode: document.getElementById('linkMode'),
       statsText: document.getElementById('statsText'),
+      deleteEmptyFolderBtn: document.getElementById('deleteEmptyFolderBtn'),
       gallery: document.getElementById('gallery'),
       emptyState: document.getElementById('emptyState'),
       newFolderModal: document.getElementById('newFolderModal'),
@@ -655,33 +728,49 @@
       lightboxModal: document.getElementById('lightboxModal'),
       lightboxImg: document.getElementById('lightboxImg'),
       lightboxTitle: document.getElementById('lightboxTitle'),
+      lbDelete: document.getElementById('lbDelete'),
       toast: document.getElementById('toast'),
     };
 
-    // Default folder: YYYY/MM
     const now = new Date();
-    const defaultDateFolder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
-    els.folderInput.value = defaultDateFolder;
+    els.folderInput.value = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-    function getToken() {
-      return localStorage.getItem('bpi_gh_token') || '';
+    function getToken() { return localStorage.getItem('bpi_gh_token') || ''; }
+    function getSavedApiBase() { return (localStorage.getItem('bpi_api_base') || CONFIG.defaultApiBase || '').replace(/\/+$/, ''); }
+    function getAdminPassword() { return localStorage.getItem('bpi_admin_pwd') || ''; }
+    function getUploadPasscode() { return localStorage.getItem('bpi_upload_passcode') || ''; }
+
+    function canDelete() {
+      if (proxyEnabled) return isAdminVerified;
+      return Boolean(getToken());
     }
 
-    function requireToken() {
-      const token = getToken();
-      if (!token) {
-        showToast('请先配置 GitHub Token 后再执行写入操作');
-        els.tokenInput.value = '';
-        els.settingsModal.classList.add('open');
-        return null;
+    function updateStatusUI() {
+      if (proxyEnabled) {
+        if (isAdminVerified) {
+          els.modeStatus.textContent = '管理员模式（可上传/管理/删除）';
+          els.modeStatus.className = 'mode-badge admin';
+          els.adminBtn.textContent = '管理员已登录';
+          els.adminBtn.className = 'btn btn-danger';
+        } else {
+          els.modeStatus.textContent = '公开共享模式（所有人可上传管理 · 仅管理员可删）';
+          els.modeStatus.className = 'mode-badge public';
+          els.adminBtn.textContent = '管理员登录';
+          els.adminBtn.className = 'btn';
+        }
+      } else if (getToken()) {
+        els.modeStatus.textContent = 'GitHub Token 直连模式';
+        els.modeStatus.className = 'mode-badge admin';
+        els.adminBtn.textContent = '管理员';
+        els.adminBtn.className = 'btn';
+      } else {
+        els.modeStatus.textContent = '仅浏览模式（未接公开代理 / 未填 Token）';
+        els.modeStatus.className = 'mode-badge';
+        els.adminBtn.textContent = '管理员';
+        els.adminBtn.className = 'btn';
       }
-      return token;
-    }
-
-    function updateTokenBadge() {
-      const has = !!getToken();
-      els.tokenStatus.textContent = has ? '已配置上传 Token' : '仅浏览模式（未配置 Token）';
-      els.tokenStatus.className = has ? 'token-badge ok' : 'token-badge';
+      els.passcodeField.style.display = requiresUploadPasscode ? 'block' : 'none';
+      updateDeleteFolderButton();
     }
 
     let toastTimer = null;
@@ -689,7 +778,18 @@
       els.toast.textContent = msg;
       els.toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 3200);
+    }
+
+    function friendlyGitHubError(message, status) {
+      const m = String(message || '');
+      if (status === 403 && m.toLowerCase().includes('resource not accessible')) {
+        return 'Token 权限不足：请到 GitHub Fine-grained Token 设置中勾选本仓库 better-paper-image，并将 Repository permissions -> Contents 设为 Read and write（或改用公开代理模式）。';
+      }
+      if (status === 401) {
+        return 'Token 无效或已过期，请重新检查配置。';
+      }
+      return m || `HTTP ${status}`;
     }
 
     function normalizeFolderPath(raw) {
@@ -702,8 +802,7 @@
 
     function validateFolderPath(folderPath) {
       if (!folderPath) return { ok: false, error: '目录名称不能为空' };
-      const segments = folderPath.split('/');
-      for (const seg of segments) {
+      for (const seg of folderPath.split('/')) {
         if (!seg || seg === '.' || seg === '..') {
           return { ok: false, error: '目录名不能包含 . 或 .. 路径段' };
         }
@@ -728,8 +827,7 @@
     }
 
     function getPreferredUrl(path) {
-      const mode = els.linkMode.value || 'cdn';
-      return buildUrls(path)[mode];
+      return buildUrls(path)[els.linkMode.value || 'cdn'];
     }
 
     function formatBytes(bytes) {
@@ -777,8 +875,77 @@
         a.remove();
         URL.revokeObjectURL(blobUrl);
       } catch {
-        window.open(urls.pages, '_blank');
+        window.open(urls.raw, '_blank');
       }
+    }
+
+    async function apiFetch(endpoint, options = {}) {
+      const base = activeApiBase || '';
+      const headers = { ...(options.headers || {}) };
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const passcode = getUploadPasscode();
+      if (passcode) headers['X-Upload-Passcode'] = passcode;
+      if (options.admin) {
+        headers['X-Admin-Password'] = getAdminPassword();
+      }
+      const res = await fetch(`${base}${endpoint}`, {
+        method: options.method || 'GET',
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || data.message || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function detectProxy() {
+      const savedBase = getSavedApiBase();
+      const candidates = savedBase ? [savedBase] : [''];
+      proxyEnabled = false;
+      activeApiBase = '';
+      requiresUploadPasscode = false;
+      isAdminVerified = false;
+
+      for (const base of candidates) {
+        try {
+          const res = await fetch(`${base}/api/status`, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const ct = res.headers.get('content-type') || '';
+          if (!ct.includes('application/json')) continue;
+          const data = await res.json();
+          if (data && data.ok && data.configured) {
+            proxyEnabled = true;
+            activeApiBase = base;
+            requiresUploadPasscode = Boolean(data.requiresUploadPasscode);
+            // Re-validate saved admin password silently
+            if (getAdminPassword()) {
+              try {
+                await apiFetch('/api/admin-check', { method: 'POST', admin: true });
+                isAdminVerified = true;
+              } catch {
+                isAdminVerified = false;
+              }
+            }
+            break;
+          }
+        } catch {
+          // Ignore and fall back
+        }
+      }
+      updateStatusUI();
+    }
+
+    function requireWriteCapability() {
+      if (proxyEnabled) return { mode: 'proxy' };
+      const token = getToken();
+      if (!token) {
+        showToast('尚未连接公开代理，请先配置公开代理地址或 GitHub Token');
+        openSettingsModal();
+        return null;
+      }
+      return { mode: 'pat', token };
     }
 
     function getAllFolders() {
@@ -798,13 +965,22 @@
       const clean = normalizeFolderPath(els.folderInput.value);
       els.uploadTargetPreview.textContent = clean ? `${CONFIG.rootDir}/${clean}/` : `${CONFIG.rootDir}/`;
       const folders = getAllFolders();
-      if (clean === '') {
-        els.uploadFolderSelect.value = '';
-      } else if (folders.includes(clean)) {
-        els.uploadFolderSelect.value = clean;
-      } else {
-        els.uploadFolderSelect.value = '__custom__';
+      if (clean === '') els.uploadFolderSelect.value = '';
+      else if (folders.includes(clean)) els.uploadFolderSelect.value = clean;
+      else els.uploadFolderSelect.value = '__custom__';
+    }
+
+    function updateDeleteFolderButton() {
+      const active = els.folderFilter.value;
+      if (!canDelete() || !active || active === '__root__') {
+        els.deleteEmptyFolderBtn.style.display = 'none';
+        return;
       }
+      const hasAnyInside = allImages.some(i => {
+        const f = normalizeFolderPath(i.folder);
+        return f === active || f.startsWith(`${active}/`);
+      });
+      els.deleteEmptyFolderBtn.style.display = hasAnyInside ? 'none' : 'inline-flex';
     }
 
     function renderFolderControls() {
@@ -812,7 +988,6 @@
       const currentFilter = els.folderFilter.value;
       const hasRootImages = allImages.some(i => !i.folder);
 
-      // 1. Gallery filter dropdown
       els.folderFilter.innerHTML = '<option value="">全部目录</option>';
       if (hasRootImages) {
         const rootOpt = document.createElement('option');
@@ -830,8 +1005,6 @@
         els.folderFilter.value = currentFilter;
       }
 
-      // 2. Upload folder quick-select dropdown
-      const currentUploadFolder = normalizeFolderPath(els.folderInput.value);
       els.uploadFolderSelect.innerHTML = '<option value="">images/ (根目录)</option>';
       for (const f of folders) {
         const opt = document.createElement('option');
@@ -845,7 +1018,6 @@
       els.uploadFolderSelect.appendChild(customOpt);
       updateUploadTargetPreview();
 
-      // 3. Parent folder select & Move folder select
       for (const sel of [els.parentFolderSelect, els.moveFolderSelect]) {
         const prev = sel.value;
         sel.innerHTML = '<option value="">images/（根目录）</option>';
@@ -858,7 +1030,6 @@
         if (folders.includes(prev)) sel.value = prev;
       }
 
-      // 4. Folder chips bar
       els.folderBar.innerHTML = '';
       const label = document.createElement('span');
       label.className = 'folder-bar-label';
@@ -885,7 +1056,6 @@
         btn.append(spanName, spanCount);
         btn.onclick = () => {
           els.folderFilter.value = value;
-          // Sync upload target folder when clicking a concrete folder chip
           if (value === '__root__') {
             els.folderInput.value = '';
             updateUploadTargetPreview();
@@ -913,6 +1083,7 @@
       addBtn.textContent = '+ 新建目录';
       addBtn.onclick = openNewFolderModal;
       els.folderBar.appendChild(addBtn);
+      updateDeleteFolderButton();
     }
 
     function renderGallery() {
@@ -928,6 +1099,7 @@
 
       els.statsText.textContent = `共 ${allImages.length} 张图片，${getAllFolders().length} 个目录（当前显示 ${filtered.length} 张）`;
       els.gallery.innerHTML = '';
+      updateDeleteFolderButton();
 
       if (filtered.length === 0) {
         els.emptyState.style.display = 'block';
@@ -935,6 +1107,7 @@
       }
       els.emptyState.style.display = 'none';
 
+      const allowDel = canDelete();
       const frag = document.createDocumentFragment();
       for (const item of filtered) {
         const urls = buildUrls(item.path);
@@ -948,10 +1121,10 @@
         const img = document.createElement('img');
         img.loading = 'lazy';
         img.alt = item.name;
-        img.src = urls.pages;
+        img.src = urls.cdn;
         img.onerror = () => {
-          if (img.src !== urls.cdn) img.src = urls.cdn;
-          else if (img.src !== urls.raw) img.src = urls.raw;
+          if (img.src !== urls.raw) img.src = urls.raw;
+          else if (img.src !== urls.pages) img.src = urls.pages;
         };
         thumbWrap.appendChild(img);
 
@@ -986,7 +1159,6 @@
         const btnMove = document.createElement('button');
         btnMove.className = 'btn btn-sm';
         btnMove.textContent = '移动';
-        btnMove.title = '移动到其他目录';
         btnMove.onclick = () => openMoveModal(item);
 
         const btnDl = document.createElement('button');
@@ -995,6 +1167,15 @@
         btnDl.onclick = () => downloadImage(item);
 
         actions.append(btnUrl, btnMd, btnMove, btnDl);
+
+        if (allowDel) {
+          const btnDel = document.createElement('button');
+          btnDel.className = 'btn btn-sm btn-danger';
+          btnDel.textContent = '删除';
+          btnDel.onclick = () => deleteImage(item);
+          actions.append(btnDel);
+        }
+
         body.append(nameEl, metaEl, actions);
         card.append(thumbWrap, body);
         frag.appendChild(card);
@@ -1002,21 +1183,38 @@
       els.gallery.appendChild(frag);
     }
 
-    async function loadFromManifest() {
-      try {
-        const res = await fetch(`./manifest.json?t=${Date.now()}`);
-        if (!res.ok) throw new Error('manifest unavailable');
-        const data = await res.json();
-        allImages = Array.isArray(data.images) ? data.images : [];
-        manifestFolders = Array.isArray(data.folders) ? data.folders : [];
-        renderFolderControls();
-        renderGallery();
-      } catch {
-        await loadFromGitHubApi();
+    async function loadImages(forceLive = false) {
+      if (proxyEnabled) {
+        try {
+          const data = await apiFetch('/api/list');
+          allImages = Array.isArray(data.images) ? data.images : [];
+          manifestFolders = Array.isArray(data.folders) ? data.folders : [];
+          renderFolderControls();
+          renderGallery();
+          if (forceLive) showToast('已同步最新目录与图片');
+          return;
+        } catch (err) {
+          if (forceLive) showToast(`同步失败：${err.message}`);
+        }
       }
-    }
 
-    async function loadFromGitHubApi() {
+      if (!forceLive) {
+        try {
+          const res = await fetch(`./manifest.json?t=${Date.now()}`);
+          if (res.ok) {
+            const data = await res.json();
+            allImages = Array.isArray(data.images) ? data.images : [];
+            manifestFolders = Array.isArray(data.folders) ? data.folders : [];
+            renderFolderControls();
+            renderGallery();
+            return;
+          }
+        } catch {
+          // fallback to GitHub API
+        }
+      }
+
+      // Direct GitHub API fallback
       els.statsText.textContent = '正在从 GitHub API 拉取...';
       try {
         const headers = { Accept: 'application/vnd.github+json' };
@@ -1031,17 +1229,14 @@
         const data = await res.json();
         const tree = data.tree || [];
 
-        const folders = tree
+        manifestFolders = tree
           .filter(node => node.type === 'tree' && node.path.startsWith(`${CONFIG.rootDir}/`))
           .map(node => node.path.slice(CONFIG.rootDir.length + 1))
           .filter(Boolean);
 
-        const items = tree
+        allImages = tree
           .filter(node => node.type === 'blob' && node.path.startsWith(`${CONFIG.rootDir}/`))
-          .filter(node => {
-            const ext = node.path.split('.').pop().toLowerCase();
-            return IMAGE_EXTS.has(ext);
-          })
+          .filter(node => IMAGE_EXTS.has((node.path.split('.').pop() || '').toLowerCase()))
           .map(node => {
             const parts = node.path.split('/');
             const name = parts[parts.length - 1];
@@ -1057,18 +1252,16 @@
           })
           .reverse();
 
-        manifestFolders = folders;
-        allImages = items;
         renderFolderControls();
         renderGallery();
-        showToast('已从 GitHub API 同步最新目录与图片');
+        if (forceLive) showToast('已从 GitHub API 同步最新列表');
       } catch (err) {
         els.statsText.textContent = '加载失败（可能触发 GitHub API 频率限制）';
         showToast(`刷新失败: ${err.message}`);
       }
     }
 
-    // Create Folder logic
+    // Create Folder
     function openNewFolderModal() {
       const activeFolder = els.folderFilter.value;
       els.parentFolderSelect.value = (activeFolder && activeFolder !== '__root__') ? activeFolder : '';
@@ -1090,72 +1283,58 @@
     }
 
     async function createFolder() {
-      const token = requireToken();
-      if (!token) return;
+      const cap = requireWriteCapability();
+      if (!cap) return;
 
       const rawChild = normalizeFolderPath(els.newFolderNameInput.value);
       const vChild = validateFolderPath(rawChild);
-      if (!vChild.ok) {
-        showToast(vChild.error);
-        return;
-      }
+      if (!vChild.ok) { showToast(vChild.error); return; }
 
       const targetFolder = getNewFolderTarget();
       const vFull = validateFolderPath(targetFolder);
-      if (!vFull.ok) {
-        showToast(vFull.error);
-        return;
-      }
+      if (!vFull.ok) { showToast(vFull.error); return; }
 
-      const gitkeepPath = `${CONFIG.rootDir}/${targetFolder}/.gitkeep`;
       els.confirmNewFolderBtn.disabled = true;
       els.confirmNewFolderBtn.textContent = '创建中...';
 
       try {
-        const apiUrl = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(gitkeepPath)}`;
-        const res = await fetch(apiUrl, {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: `chore: create folder ${CONFIG.rootDir}/${targetFolder}`,
-            content: '',
-            branch: CONFIG.branch
-          })
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          if (res.status === 422) {
-            // Already exists
-            if (!manifestFolders.includes(targetFolder)) manifestFolders.push(targetFolder);
-            els.folderInput.value = targetFolder;
-            els.folderFilter.value = targetFolder;
-            renderFolderControls();
-            renderGallery();
-            els.newFolderModal.classList.remove('open');
-            showToast(`目录 ${targetFolder} 已存在，已为你选中`);
-            return;
+        let existed = false;
+        if (cap.mode === 'proxy') {
+          const r = await apiFetch('/api/folder', { method: 'POST', body: { folder: targetFolder } });
+          existed = Boolean(r.existed);
+        } else {
+          const gitkeepPath = `${CONFIG.rootDir}/${targetFolder}/.gitkeep`;
+          const res = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(gitkeepPath)}`, {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${cap.token}`,
+              Accept: 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              message: `chore: create folder ${CONFIG.rootDir}/${targetFolder}`,
+              content: '',
+              branch: CONFIG.branch
+            })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            if (res.status === 422) existed = true;
+            else throw new Error(friendlyGitHubError(errData.message, res.status));
           }
-          throw new Error(errData.message || `HTTP ${res.status}`);
         }
 
-        // Also add any intermediate parent folders for tidy display
         const parts = targetFolder.split('/');
         for (let i = 1; i <= parts.length; i++) {
           const sub = parts.slice(0, i).join('/');
           if (!manifestFolders.includes(sub)) manifestFolders.push(sub);
         }
-
         els.folderInput.value = targetFolder;
         els.folderFilter.value = targetFolder;
         renderFolderControls();
         renderGallery();
         els.newFolderModal.classList.remove('open');
-        showToast(`已新建目录：${targetFolder}`);
+        showToast(existed ? `目录 ${targetFolder} 已存在，已为你选中` : `已新建目录：${targetFolder}`);
       } catch (err) {
         showToast(`新建目录失败：${err.message}`);
       } finally {
@@ -1164,7 +1343,7 @@
       }
     }
 
-    // Move Image logic
+    // Move Image
     function openMoveModal(item) {
       currentMoveItem = item;
       els.moveSourceInfo.textContent = `当前图片：${item.path}`;
@@ -1175,103 +1354,74 @@
 
     async function moveImage() {
       if (!currentMoveItem) return;
-      const token = requireToken();
-      if (!token) return;
+      const cap = requireWriteCapability();
+      if (!cap) return;
 
       const customRaw = normalizeFolderPath(els.moveCustomFolderInput.value);
       let destFolder = normalizeFolderPath(els.moveFolderSelect.value);
       if (customRaw) {
         const v = validateFolderPath(customRaw);
-        if (!v.ok) {
-          showToast(v.error);
-          return;
-        }
+        if (!v.ok) { showToast(v.error); return; }
         destFolder = v.path;
       }
 
       const oldPath = currentMoveItem.path;
       const newPath = destFolder ? `${CONFIG.rootDir}/${destFolder}/${currentMoveItem.name}` : `${CONFIG.rootDir}/${currentMoveItem.name}`;
-      if (newPath === oldPath) {
-        showToast('目标目录与当前目录相同');
-        return;
-      }
+      if (newPath === oldPath) { showToast('目标目录与当前目录相同'); return; }
 
       els.confirmMoveBtn.disabled = true;
       els.confirmMoveBtn.textContent = '移动中...';
 
       try {
-        const headers = {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        };
-
-        // 1. Get metadata & SHA of existing file
-        const getRes = await fetch(
-          `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}?ref=${encodeURIComponent(CONFIG.branch)}`,
-          { headers }
-        );
-        if (!getRes.ok) {
-          const e = await getRes.json().catch(() => ({}));
-          throw new Error(e.message || `获取原文件失败 (${getRes.status})`);
-        }
-        const meta = await getRes.json();
-        let base64Content = (meta.content || '').replace(/\n/g, '');
-
-        // Fallback to Git Blobs API for files > 1 MB
-        if (!base64Content && meta.sha) {
-          const blobRes = await fetch(
-            `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/git/blobs/${meta.sha}`,
+        if (cap.mode === 'proxy') {
+          await apiFetch('/api/move', { method: 'POST', body: { oldPath, destFolder } });
+        } else {
+          const headers = {
+            Authorization: `Bearer ${cap.token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+          const getRes = await fetch(
+            `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}?ref=${encodeURIComponent(CONFIG.branch)}`,
             { headers }
           );
-          if (!blobRes.ok) throw new Error(`读取文件数据失败 (${blobRes.status})`);
-          const blobData = await blobRes.json();
-          base64Content = (blobData.content || '').replace(/\n/g, '');
-        }
-        if (!base64Content) throw new Error('无法读取原文件二进制内容');
+          if (!getRes.ok) {
+            const e = await getRes.json().catch(() => ({}));
+            throw new Error(friendlyGitHubError(e.message, getRes.status));
+          }
+          const meta = await getRes.json();
+          let base64Content = (meta.content || '').replace(/\n/g, '');
+          if (!base64Content && meta.sha) {
+            const blobRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/git/blobs/${meta.sha}`, { headers });
+            if (!blobRes.ok) throw new Error(`读取原图数据失败 (${blobRes.status})`);
+            const blobData = await blobRes.json();
+            base64Content = (blobData.content || '').replace(/\n/g, '');
+          }
 
-        // 2. Create file at new destination
-        const putRes = await fetch(
-          `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(newPath)}`,
-          {
+          const putRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(newPath)}`, {
             method: 'PUT',
             headers,
-            body: JSON.stringify({
-              message: `move: ${oldPath} -> ${newPath}`,
-              content: base64Content,
-              branch: CONFIG.branch
-            })
+            body: JSON.stringify({ message: `move: ${oldPath} -> ${newPath}`, content: base64Content, branch: CONFIG.branch })
+          });
+          if (!putRes.ok) {
+            const e = await putRes.json().catch(() => ({}));
+            throw new Error(friendlyGitHubError(e.message, putRes.status));
           }
-        );
-        if (!putRes.ok) {
-          const e = await putRes.json().catch(() => ({}));
-          throw new Error(e.message || `写入目标路径失败 (${putRes.status})`);
-        }
 
-        // 3. Delete original file
-        const delRes = await fetch(
-          `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}`,
-          {
+          const delRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}`, {
             method: 'DELETE',
             headers,
-            body: JSON.stringify({
-              message: `move: remove old ${oldPath}`,
-              sha: meta.sha,
-              branch: CONFIG.branch
-            })
+            body: JSON.stringify({ message: `move: remove old ${oldPath}`, sha: meta.sha, branch: CONFIG.branch })
+          });
+          if (!delRes.ok) {
+            const e = await delRes.json().catch(() => ({}));
+            throw new Error(`新文件已创建，但清理旧文件失败：${friendlyGitHubError(e.message, delRes.status)}`);
           }
-        );
-        if (!delRes.ok) {
-          const e = await delRes.json().catch(() => ({}));
-          throw new Error(`新文件已创建，但删除旧文件失败：${e.message || delRes.status}`);
         }
 
-        // Update local state
         currentMoveItem.path = newPath;
         currentMoveItem.folder = destFolder;
-        if (destFolder && !manifestFolders.includes(destFolder)) {
-          manifestFolders.push(destFolder);
-        }
+        if (destFolder && !manifestFolders.includes(destFolder)) manifestFolders.push(destFolder);
         els.moveModal.classList.remove('open');
         els.lightboxModal.classList.remove('open');
         renderFolderControls();
@@ -1285,14 +1435,109 @@
       }
     }
 
+    // Admin-Only Delete Image
+    async function deleteImage(item) {
+      if (!canDelete()) {
+        showToast('仅管理员可执行删除操作，请先登录管理员身份');
+        openAdminModal();
+        return;
+      }
+      if (!confirm(`确定要永久删除图片吗？\n\n${item.path}\n\n（删除后引用该图片的外链将失效）`)) return;
+
+      try {
+        if (proxyEnabled) {
+          await apiFetch('/api/delete', { method: 'POST', admin: true, body: { path: item.path } });
+        } else {
+          const token = getToken();
+          const headers = {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+          const getRes = await fetch(
+            `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(item.path)}?ref=${encodeURIComponent(CONFIG.branch)}`,
+            { headers }
+          );
+          if (!getRes.ok) {
+            const e = await getRes.json().catch(() => ({}));
+            throw new Error(friendlyGitHubError(e.message, getRes.status));
+          }
+          const meta = await getRes.json();
+          const delRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(item.path)}`, {
+            method: 'DELETE',
+            headers,
+            body: JSON.stringify({ message: `delete: ${item.path}`, sha: meta.sha, branch: CONFIG.branch })
+          });
+          if (!delRes.ok) {
+            const e = await delRes.json().catch(() => ({}));
+            throw new Error(friendlyGitHubError(e.message, delRes.status));
+          }
+        }
+
+        allImages = allImages.filter(x => x.path !== item.path);
+        els.lightboxModal.classList.remove('open');
+        renderFolderControls();
+        renderGallery();
+        showToast(`已删除：${item.name}`);
+      } catch (err) {
+        showToast(`删除失败：${err.message}`);
+      }
+    }
+
+    // Admin-Only Delete Empty Folder
+    async function deleteCurrentEmptyFolder() {
+      const folder = els.folderFilter.value;
+      if (!folder || folder === '__root__' || !canDelete()) return;
+      if (!confirm(`确定要删除空目录「${folder}」吗？`)) return;
+
+      const gitkeepPath = `${CONFIG.rootDir}/${folder}/.gitkeep`;
+      try {
+        if (proxyEnabled) {
+          await apiFetch('/api/delete', { method: 'POST', admin: true, body: { path: gitkeepPath } });
+        } else {
+          const token = getToken();
+          const headers = {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+          const getRes = await fetch(
+            `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(gitkeepPath)}?ref=${encodeURIComponent(CONFIG.branch)}`,
+            { headers }
+          );
+          if (!getRes.ok) throw new Error('该目录不存在 .gitkeep 占位文件或已被删除');
+          const meta = await getRes.json();
+          const delRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(gitkeepPath)}`, {
+            method: 'DELETE',
+            headers,
+            body: JSON.stringify({ message: `delete folder: ${folder}`, sha: meta.sha, branch: CONFIG.branch })
+          });
+          if (!delRes.ok) {
+            const e = await delRes.json().catch(() => ({}));
+            throw new Error(friendlyGitHubError(e.message, delRes.status));
+          }
+        }
+
+        manifestFolders = manifestFolders.filter(f => f !== folder);
+        els.folderFilter.value = '';
+        renderFolderControls();
+        renderGallery();
+        showToast(`已删除空目录：${folder}`);
+      } catch (err) {
+        showToast(`删除目录失败：${err.message}`);
+      }
+    }
+
     function openLightbox(item) {
       currentLightboxItem = item;
       const urls = buildUrls(item.path);
-      els.lightboxImg.src = urls.pages;
+      els.lightboxImg.src = urls.cdn;
       els.lightboxImg.onerror = () => {
-        if (els.lightboxImg.src !== urls.cdn) els.lightboxImg.src = urls.cdn;
+        if (els.lightboxImg.src !== urls.raw) els.lightboxImg.src = urls.raw;
+        else if (els.lightboxImg.src !== urls.pages) els.lightboxImg.src = urls.pages;
       };
       els.lightboxTitle.textContent = `${item.path} (${formatBytes(item.size)})`;
+      els.lbDelete.style.display = canDelete() ? 'inline-flex' : 'none';
       els.lightboxModal.classList.add('open');
     }
 
@@ -1305,8 +1550,7 @@
         const reader = new FileReader();
         reader.onload = () => {
           const result = String(reader.result || '');
-          const base64 = result.includes(',') ? result.split(',')[1] : result;
-          resolve(base64);
+          resolve(result.includes(',') ? result.split(',')[1] : result);
         };
         reader.onerror = reject;
         reader.readAsDataURL(file);
@@ -1315,21 +1559,15 @@
 
     async function uploadFiles(fileList) {
       const files = Array.from(fileList).filter(f => f.type.startsWith('image/') || IMAGE_EXTS.has((f.name.split('.').pop() || '').toLowerCase()));
-      if (!files.length) {
-        showToast('请选择有效的图片文件');
-        return;
-      }
+      if (!files.length) { showToast('请选择有效的图片文件'); return; }
 
-      const token = requireToken();
-      if (!token) return;
+      const cap = requireWriteCapability();
+      if (!cap) return;
 
       const cleanFolder = normalizeFolderPath(els.folderInput.value);
       if (cleanFolder) {
         const v = validateFolderPath(cleanFolder);
-        if (!v.ok) {
-          showToast(v.error);
-          return;
-        }
+        if (!v.ok) { showToast(v.error); return; }
       }
       const addPrefix = els.prefixToggle.checked;
 
@@ -1341,45 +1579,57 @@
 
         try {
           const base64 = await fileToBase64(file);
-          const safeName = sanitizeFilename(file.name || `paste_${Date.now()}.png`);
-          const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
-          const finalName = addPrefix ? `${stamp}_${safeName}` : safeName;
-          const fullPath = cleanFolder ? `${CONFIG.rootDir}/${cleanFolder}/${finalName}` : `${CONFIG.rootDir}/${finalName}`;
+          let fullPath = '';
+          let finalName = '';
 
-          const apiUrl = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(fullPath)}`;
-          const res = await fetch(apiUrl, {
-            method: 'PUT',
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: 'application/vnd.github+json',
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              message: `upload: ${fullPath}`,
-              content: base64,
-              branch: CONFIG.branch
-            })
-          });
+          if (cap.mode === 'proxy') {
+            const res = await apiFetch('/api/upload', {
+              method: 'POST',
+              body: {
+                folder: cleanFolder,
+                filename: file.name || `paste_${Date.now()}.png`,
+                content: base64,
+                addPrefix,
+              }
+            });
+            fullPath = res.path;
+            finalName = res.name;
+          } else {
+            const safeName = sanitizeFilename(file.name || `paste_${Date.now()}.png`);
+            const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+            finalName = addPrefix ? `${stamp}_${safeName}` : safeName;
+            fullPath = cleanFolder ? `${CONFIG.rootDir}/${cleanFolder}/${finalName}` : `${CONFIG.rootDir}/${finalName}`;
 
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.message || `HTTP ${res.status}`);
+            const res = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(fullPath)}`, {
+              method: 'PUT',
+              headers: {
+                Authorization: `Bearer ${cap.token}`,
+                Accept: 'application/vnd.github+json',
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                message: `upload: ${fullPath}`,
+                content: base64,
+                branch: CONFIG.branch
+              })
+            });
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              throw new Error(friendlyGitHubError(errData.message, res.status));
+            }
           }
 
           const urls = buildUrls(fullPath);
           const pref = getPreferredUrl(fullPath);
-          const newItem = {
+          allImages.unshift({
             name: finalName,
             path: fullPath,
             folder: cleanFolder,
             size: file.size,
             ext: finalName.split('.').pop().toLowerCase(),
             updatedAt: new Date().toISOString()
-          };
-          allImages.unshift(newItem);
-          if (cleanFolder && !manifestFolders.includes(cleanFolder)) {
-            manifestFolders.push(cleanFolder);
-          }
+          });
+          if (cleanFolder && !manifestFolders.includes(cleanFolder)) manifestFolders.push(cleanFolder);
           renderFolderControls();
           renderGallery();
 
@@ -1421,26 +1671,90 @@
       }
     }
 
-    // Event bindings
-    document.getElementById('openSettingsBtn').onclick = () => {
+    // Settings & Admin modals
+    function openSettingsModal() {
+      els.apiBaseInput.value = getSavedApiBase();
+      els.uploadPasscodeInput.value = getUploadPasscode();
       els.tokenInput.value = getToken();
       els.settingsModal.classList.add('open');
-    };
+    }
+
+    function openAdminModal() {
+      if (!proxyEnabled) {
+        showToast('当前未连接公开代理服务；请先部署 Cloudflare Worker / Vercel 并在连接设置中启用');
+        openSettingsModal();
+        return;
+      }
+      els.adminPwdInput.value = getAdminPassword();
+      els.adminLogoutBtn.style.display = isAdminVerified ? 'inline-flex' : 'none';
+      els.adminModal.classList.add('open');
+      setTimeout(() => els.adminPwdInput.focus(), 50);
+    }
+
+    async function verifyAdminLogin() {
+      const pwd = els.adminPwdInput.value.trim();
+      if (!pwd) { showToast('请输入管理员密码'); return; }
+      els.confirmAdminBtn.disabled = true;
+      els.confirmAdminBtn.textContent = '验证中...';
+      try {
+        localStorage.setItem('bpi_admin_pwd', pwd);
+        await apiFetch('/api/admin-check', { method: 'POST', admin: true });
+        isAdminVerified = true;
+        updateStatusUI();
+        renderGallery();
+        els.adminModal.classList.remove('open');
+        showToast('管理员验证成功，已开启删除权限');
+      } catch (err) {
+        localStorage.removeItem('bpi_admin_pwd');
+        isAdminVerified = false;
+        updateStatusUI();
+        showToast(`验证失败：${err.message}`);
+      } finally {
+        els.confirmAdminBtn.disabled = false;
+        els.confirmAdminBtn.textContent = '验证登录';
+      }
+    }
+
+    // Event bindings
+    document.getElementById('openSettingsBtn').onclick = openSettingsModal;
     document.getElementById('closeSettingsBtn').onclick = () => els.settingsModal.classList.remove('open');
-    document.getElementById('saveTokenBtn').onclick = () => {
-      const val = els.tokenInput.value.trim();
-      if (val) localStorage.setItem('bpi_gh_token', val);
-      else localStorage.removeItem('bpi_gh_token');
-      updateTokenBadge();
+    document.getElementById('saveSettingsBtn').onclick = async () => {
+      const apiVal = els.apiBaseInput.value.trim().replace(/\/+$/, '');
+      const passVal = els.uploadPasscodeInput.value.trim();
+      const tokVal = els.tokenInput.value.trim();
+      if (apiVal) localStorage.setItem('bpi_api_base', apiVal); else localStorage.removeItem('bpi_api_base');
+      if (passVal) localStorage.setItem('bpi_upload_passcode', passVal); else localStorage.removeItem('bpi_upload_passcode');
+      if (tokVal) localStorage.setItem('bpi_gh_token', tokVal); else localStorage.removeItem('bpi_gh_token');
       els.settingsModal.classList.remove('open');
-      showToast(val ? 'Token 已保存到当前浏览器' : 'Token 已清除');
+      await detectProxy();
+      await loadImages(false);
+      showToast('配置已保存');
     };
-    document.getElementById('clearTokenBtn').onclick = () => {
+    document.getElementById('clearSettingsBtn').onclick = async () => {
+      localStorage.removeItem('bpi_api_base');
+      localStorage.removeItem('bpi_upload_passcode');
       localStorage.removeItem('bpi_gh_token');
+      localStorage.removeItem('bpi_admin_pwd');
+      els.apiBaseInput.value = '';
+      els.uploadPasscodeInput.value = '';
       els.tokenInput.value = '';
-      updateTokenBadge();
       els.settingsModal.classList.remove('open');
-      showToast('Token 已清除');
+      await detectProxy();
+      renderGallery();
+      showToast('已清空本地配置');
+    };
+
+    els.adminBtn.onclick = openAdminModal;
+    document.getElementById('closeAdminBtn').onclick = () => els.adminModal.classList.remove('open');
+    els.confirmAdminBtn.onclick = verifyAdminLogin;
+    els.adminPwdInput.onkeydown = e => { if (e.key === 'Enter') verifyAdminLogin(); };
+    els.adminLogoutBtn.onclick = () => {
+      localStorage.removeItem('bpi_admin_pwd');
+      isAdminVerified = false;
+      updateStatusUI();
+      renderGallery();
+      els.adminModal.classList.remove('open');
+      showToast('已退出管理员模式');
     };
 
     document.getElementById('headerNewFolderBtn').onclick = openNewFolderModal;
@@ -1453,22 +1767,17 @@
 
     document.getElementById('closeMoveBtn').onclick = () => els.moveModal.classList.remove('open');
     els.confirmMoveBtn.onclick = moveImage;
+    els.deleteEmptyFolderBtn.onclick = deleteCurrentEmptyFolder;
 
     els.uploadFolderSelect.onchange = () => {
-      if (els.uploadFolderSelect.value === '__custom__') {
-        els.folderInput.focus();
-        return;
-      }
+      if (els.uploadFolderSelect.value === '__custom__') { els.folderInput.focus(); return; }
       els.folderInput.value = els.uploadFolderSelect.value;
       updateUploadTargetPreview();
     };
     els.folderInput.oninput = updateUploadTargetPreview;
 
     els.dropzone.onclick = () => els.fileInput.click();
-    els.fileInput.onchange = e => {
-      uploadFiles(e.target.files);
-      e.target.value = '';
-    };
+    els.fileInput.onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
     els.dropzone.ondragover = e => { e.preventDefault(); els.dropzone.classList.add('dragover'); };
     els.dropzone.ondragleave = () => els.dropzone.classList.remove('dragover');
     els.dropzone.ondrop = e => {
@@ -1485,25 +1794,25 @@
     });
 
     els.searchInput.oninput = renderGallery;
-    els.folderFilter.onchange = () => {
-      renderFolderControls();
-      renderGallery();
-    };
-    document.getElementById('refreshApiBtn').onclick = loadFromGitHubApi;
+    els.folderFilter.onchange = () => { renderFolderControls(); renderGallery(); };
+    document.getElementById('refreshBtn').onclick = () => loadImages(true);
 
     document.getElementById('lbCopyUrl').onclick = () => currentLightboxItem && copyText(getPreferredUrl(currentLightboxItem.path), '图片外链');
     document.getElementById('lbCopyMd').onclick = () => currentLightboxItem && copyText(`![${currentLightboxItem.name}](${getPreferredUrl(currentLightboxItem.path)})`, 'Markdown');
     document.getElementById('lbMove').onclick = () => currentLightboxItem && openMoveModal(currentLightboxItem);
+    els.lbDelete.onclick = () => currentLightboxItem && deleteImage(currentLightboxItem);
     document.getElementById('lbDownload').onclick = () => currentLightboxItem && downloadImage(currentLightboxItem);
     document.getElementById('lbClose').onclick = () => els.lightboxModal.classList.remove('open');
 
-    for (const modal of [els.lightboxModal, els.settingsModal, els.newFolderModal, els.moveModal]) {
+    for (const modal of [els.lightboxModal, els.settingsModal, els.adminModal, els.newFolderModal, els.moveModal]) {
       modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
     }
 
-    updateTokenBadge();
-    updateUploadTargetPreview();
-    loadFromManifest();
+    (async () => {
+      updateUploadTargetPreview();
+      await detectProxy();
+      await loadImages(false);
+    })();
   </script>
 </body>
 </html>
