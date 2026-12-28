@@ -5,6 +5,7 @@ const {
   encodeGitHubPath,
   getRepoConfig,
   ghFetch,
+  mutateLikes,
   normalizePath,
   parseJsonBody,
   sendJson,
@@ -80,6 +81,18 @@ module.exports = async (req, res) => {
   if (!delRes.ok) {
     return sendJson(res, 500, { error: `新路径已创建，但清理原文件失败：${delRes.data?.message || delRes.status}` });
   }
+
+  // Best-effort: preserve like count across folder move
+  await mutateLikes(
+    cfg,
+    (likes) => {
+      if (!likes[oldPath]) return false;
+      likes[newPath] = (Number(likes[newPath]) || 0) + (Number(likes[oldPath]) || 0);
+      delete likes[oldPath];
+      return true;
+    },
+    `move likes: ${oldPath} -> ${newPath}`
+  ).catch(() => {});
 
   return sendJson(res, 200, { ok: true, oldPath, newPath, folder: vf.path });
 };

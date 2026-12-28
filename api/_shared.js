@@ -2,6 +2,8 @@ const crypto = require('crypto');
 
 const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif']);
 const ROOT_DIR = 'images';
+const LIKES_BRANCH = 'likes-data';
+const LIKES_FILE = 'likes.json';
 const MAX_UPLOAD_BYTES = 3.2 * 1024 * 1024; // ~3.2 MB (within Vercel 4.5 MB JSON body limit)
 
 function setCors(res) {
@@ -114,9 +116,81 @@ function checkAdmin(req) {
   return { ok: true };
 }
 
+async function ensureLikesBranch(cfg) {
+  const refRes = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${LIKES_BRANCH}`);
+  if (refRes.ok) return true;
+
+  // Create likes-data branch from main HEAD if missing
+  const mainRef = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${encodeURIComponent(cfg.branch)}`);
+  if (!mainRef.ok || !mainRef.data?.object?.sha) return false;
+
+  const createRef = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/refs`, {
+    method: 'POST',
+    body: JSON.stringify({
+      ref: `refs/heads/${LIKES_BRANCH}`,
+      sha: mainRef.data.object.sha,
+    }),
+  });
+  return createRef.ok || createRef.status === 422;
+}
+
+async function readLikes(cfg) {
+  const r = await ghFetch(
+    cfg,
+    `/repos/${cfg.owner}/${cfg.repo}/contents/${LIKES_FILE}?ref=${encodeURIComponent(LIKES_BRANCH)}`
+  );
+  if (!r.ok) {
+    if (r.status === 404) return { ok: true, likes: {}, sha: null };
+    return { ok: false, status: r.status, error: r.data?.message || `读取点赞数据失败 (${r.status})` };
+  }
+  try {
+    const raw = Buffer.from(String(r.data?.content || ''), 'base64').toString('utf8');
+    const parsed = raw ? JSON.parse(raw) : {};
+    const likes = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    return { ok: true, likes, sha: r.data?.sha || null };
+  } catch {
+    return { ok: true, likes: {}, sha: r.data?.sha || null };
+  }
+}
+
+async function mutateLikes(cfg, mutator, commitMessage = 'chore: update likes') {
+  await ensureLikesBranch(cfg);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await readLikes(cfg);
+    if (!cur.ok) return cur;
+
+    const nextLikes = { ...cur.likes };
+    const changed = mutator(nextLikes);
+    if (changed === false) {
+      return { ok: true, likes: nextLikes };
+    }
+
+    const encoded = Buffer.from(JSON.stringify(nextLikes, null, 2) + '\n', 'utf8').toString('base64');
+    const payload = {
+      message: commitMessage,
+      content: encoded,
+      branch: LIKES_BRANCH,
+      ...(cur.sha ? { sha: cur.sha } : {}),
+    };
+    const putRes = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/contents/${LIKES_FILE}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (putRes.ok) {
+      return { ok: true, likes: nextLikes };
+    }
+    if (putRes.status !== 409 && putRes.status !== 422) {
+      return { ok: false, status: putRes.status, error: putRes.data?.message || `保存点赞失败 (${putRes.status})` };
+    }
+  }
+  return { ok: false, status: 409, error: '点赞并发冲突，请稍后重试' };
+}
+
 module.exports = {
   IMAGE_EXTS,
   ROOT_DIR,
+  LIKES_BRANCH,
+  LIKES_FILE,
   MAX_UPLOAD_BYTES,
   setCors,
   sendJson,
@@ -129,4 +203,6 @@ module.exports = {
   ghFetch,
   checkPublicPasscode,
   checkAdmin,
+  readLikes,
+  mutateLikes,
 };

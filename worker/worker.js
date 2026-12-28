@@ -17,6 +17,8 @@
 
 const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif']);
 const ROOT_DIR = 'images';
+const LIKES_BRANCH = 'likes-data';
+const LIKES_FILE = 'likes.json';
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
 function corsHeaders(env) {
@@ -128,6 +130,71 @@ function checkAdmin(request, env) {
   return { ok: true };
 }
 
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+function base64ToUtf8(b64) {
+  const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+async function ensureLikesBranch(cfg) {
+  const refRes = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${LIKES_BRANCH}`);
+  if (refRes.ok) return true;
+  const mainRef = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${encodeURIComponent(cfg.branch)}`);
+  if (!mainRef.ok || !mainRef.data?.object?.sha) return false;
+  const createRef = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/git/refs`, {
+    method: 'POST',
+    body: JSON.stringify({ ref: `refs/heads/${LIKES_BRANCH}`, sha: mainRef.data.object.sha }),
+  });
+  return createRef.ok || createRef.status === 422;
+}
+
+async function readLikes(cfg) {
+  const r = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/contents/${LIKES_FILE}?ref=${encodeURIComponent(LIKES_BRANCH)}`);
+  if (!r.ok) {
+    if (r.status === 404) return { ok: true, likes: {}, sha: null };
+    return { ok: false, status: r.status, error: r.data?.message || `读取点赞数据失败 (${r.status})` };
+  }
+  try {
+    const parsed = JSON.parse(base64ToUtf8(r.data?.content || '') || '{}');
+    const likes = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    return { ok: true, likes, sha: r.data?.sha || null };
+  } catch {
+    return { ok: true, likes: {}, sha: r.data?.sha || null };
+  }
+}
+
+async function mutateLikes(cfg, mutator, commitMessage = 'chore: update likes') {
+  await ensureLikesBranch(cfg);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await readLikes(cfg);
+    if (!cur.ok) return cur;
+    const nextLikes = { ...cur.likes };
+    if (mutator(nextLikes) === false) return { ok: true, likes: nextLikes };
+    const putRes = await ghFetch(cfg, `/repos/${cfg.owner}/${cfg.repo}/contents/${LIKES_FILE}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        message: commitMessage,
+        content: utf8ToBase64(JSON.stringify(nextLikes, null, 2) + '\n'),
+        branch: LIKES_BRANCH,
+        ...(cur.sha ? { sha: cur.sha } : {}),
+      }),
+    });
+    if (putRes.ok) return { ok: true, likes: nextLikes };
+    if (putRes.status !== 409 && putRes.status !== 422) {
+      return { ok: false, status: putRes.status, error: putRes.data?.message || `保存点赞失败 (${putRes.status})` };
+    }
+  }
+  return { ok: false, status: 409, error: '点赞并发冲突，请稍后重试' };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -193,6 +260,13 @@ export default {
       return jsonResponse({ ok: true, folders, images, count: images.length }, 200, env);
     }
 
+    // Get all like counts
+    if (request.method === 'GET' && pathname === '/api/likes') {
+      const r = await readLikes(cfg);
+      if (!r.ok) return jsonResponse({ error: r.error }, r.status || 500, env);
+      return jsonResponse({ ok: true, likes: r.likes }, 200, env);
+    }
+
     // Admin login check
     if (request.method === 'POST' && pathname === '/api/admin-check') {
       const auth = checkAdmin(request, env);
@@ -209,6 +283,32 @@ export default {
       body = await request.json();
     } catch {
       return jsonResponse({ error: '无效的 JSON 请求体' }, 400, env);
+    }
+
+    // Public Like / Unlike
+    if (pathname === '/api/like') {
+      const imgPath = normalizePath(body.path);
+      if (!imgPath.startsWith(`${ROOT_DIR}/`)) {
+        return jsonResponse({ error: '仅支持对 images/ 目录内的图片点赞' }, 400, env);
+      }
+      const ext = (imgPath.split('.').pop() || '').toLowerCase();
+      if (!IMAGE_EXTS.has(ext)) {
+        return jsonResponse({ error: '无效的图片路径' }, 400, env);
+      }
+      const delta = body.action === 'unlike' ? -1 : 1;
+      const r = await mutateLikes(
+        cfg,
+        (likes) => {
+          const prev = Number(likes[imgPath]) || 0;
+          const next = Math.max(0, prev + delta);
+          if (next === 0) delete likes[imgPath];
+          else likes[imgPath] = next;
+          return true;
+        },
+        `${delta > 0 ? 'like' : 'unlike'}: ${imgPath}`
+      );
+      if (!r.ok) return jsonResponse({ error: r.error }, r.status || 500, env);
+      return jsonResponse({ ok: true, path: imgPath, count: Number(r.likes[imgPath]) || 0, likes: r.likes }, 200, env);
     }
 
     // Public Upload (anti-overwrite)
@@ -364,6 +464,13 @@ export default {
         return jsonResponse({ error: `新路径已创建，但清理原文件失败：${delRes.data?.message || delRes.status}` }, 500, env);
       }
 
+      await mutateLikes(cfg, (likes) => {
+        if (!likes[oldPath]) return false;
+        likes[newPath] = (Number(likes[newPath]) || 0) + (Number(likes[oldPath]) || 0);
+        delete likes[oldPath];
+        return true;
+      }, `move likes: ${oldPath} -> ${newPath}`).catch(() => {});
+
       return jsonResponse({ ok: true, oldPath, newPath, folder: vf.path }, 200, env);
     }
 
@@ -402,6 +509,12 @@ export default {
       if (!delRes.ok) {
         return jsonResponse({ error: delRes.data?.message || `删除失败 (${delRes.status})` }, delRes.status, env);
       }
+
+      await mutateLikes(cfg, (likes) => {
+        if (!likes[targetPath]) return false;
+        delete likes[targetPath];
+        return true;
+      }, `cleanup likes: ${targetPath}`).catch(() => {});
 
       return jsonResponse({ ok: true, deleted: targetPath }, 200, env);
     }

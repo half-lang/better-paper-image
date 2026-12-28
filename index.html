@@ -18,6 +18,9 @@
       --success: #16a34a;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber-soft: #fffbeb;
       --radius: 12px;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
     }
@@ -39,7 +42,7 @@
       z-index: 20;
     }
     .header-inner {
-      max-width: 1200px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 14px 20px;
       display: flex;
@@ -82,7 +85,7 @@
     }
 
     main {
-      max-width: 1200px;
+      max-width: 1220px;
       margin: 22px auto 60px;
       padding: 0 20px;
       display: flex;
@@ -102,7 +105,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       padding: 8px 14px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -133,7 +136,23 @@
       color: var(--danger);
     }
     .btn-danger:hover { background: #fee2e2; }
-    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+    .btn-like {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    .btn-like:hover {
+      background: var(--rose-soft);
+      border-color: #fecdd3;
+      color: var(--rose);
+    }
+    .btn-like.liked {
+      background: var(--rose-soft);
+      border-color: #fda4af;
+      color: var(--rose);
+      font-weight: 600;
+    }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* Status Badge */
@@ -177,11 +196,11 @@
       color: var(--text);
       background: var(--surface);
     }
-    .upload-controls input[type="text"] { width: 170px; }
+    .upload-controls input[type="text"] { width: 155px; }
     .dropzone {
       border: 2px dashed #cbd5e1;
       border-radius: 10px;
-      padding: 26px 16px;
+      padding: 24px 16px;
       text-align: center;
       background: #f8fafc;
       cursor: pointer;
@@ -214,6 +233,114 @@
       font-size: 13px;
     }
     .upload-item.error { border-color: #fecaca; background: #fef2f2; color: var(--danger); }
+    .compress-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 500;
+    }
+
+    /* Leaderboard Card */
+    .leaderboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .leaderboard-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 16px;
+    }
+    .leaderboard-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .leaderboard-list {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 10px;
+    }
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fafcff;
+      transition: all 0.15s ease;
+    }
+    .rank-item:hover {
+      border-color: #bfdbfe;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+    }
+    .rank-item.top-1 { background: linear-gradient(90deg, #fffbeb, #ffffff); border-color: #fde68a; }
+    .rank-item.top-2 { background: linear-gradient(90deg, #f8fafc, #ffffff); border-color: #cbd5e1; }
+    .rank-item.top-3 { background: linear-gradient(90deg, #fff7ed, #ffffff); border-color: #fed7aa; }
+    .rank-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .rank-item.top-1 .rank-badge,
+    .rank-item.top-2 .rank-badge,
+    .rank-item.top-3 .rank-badge {
+      background: transparent;
+      font-size: 20px;
+    }
+    .rank-thumb {
+      width: 54px;
+      height: 44px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      object-fit: contain;
+      cursor: zoom-in;
+      flex-shrink: 0;
+    }
+    .rank-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .rank-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .rank-name:hover { color: var(--primary); }
+    .rank-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .rank-empty {
+      margin-top: 12px;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      background: #f8fafc;
+      border-radius: 8px;
+    }
 
     /* Folder Bar */
     .folder-bar {
@@ -294,7 +421,7 @@
     /* Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 16px;
     }
     .img-card {
@@ -311,6 +438,7 @@
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
     }
     .thumb-wrap {
+      position: relative;
       height: 175px;
       background:
         linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
@@ -331,6 +459,18 @@
       max-height: 100%;
       object-fit: contain;
       display: block;
+    }
+    .card-rank-pill {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      pointer-events: none;
     }
     .img-body {
       padding: 10px 12px 12px;
@@ -466,7 +606,7 @@
         <div class="brand-logo">BP</div>
         <div>
           <h1>Better Paper Image</h1>
-          <small>开放共享图床 · 所有人可上传/下载/建目录整理 · 仅管理员可删除</small>
+          <small>开放共享图床 · 自动压缩 / 目录整理 / 点赞排行榜 · 仅管理员可删除</small>
         </div>
       </div>
       <div class="header-actions">
@@ -491,11 +631,16 @@
               <option value="">images/ (根目录)</option>
             </select>
           </label>
-          <input type="text" id="folderInput" placeholder="或直接输入如 2026/12" title="支持自定义多层路径，上传时自动创建" />
+          <input type="text" id="folderInput" placeholder="或输入如 2026/12" title="支持自定义多层路径，上传时自动创建" />
           <button class="btn btn-sm btn-soft" id="uploadNewFolderBtn" type="button">+ 新建目录</button>
+          <select id="compressMode" title="自动在上传前压缩超大图片，避免触发接口体积上限">
+            <option value="smart">智能压缩（推荐：超 2.8 MB 自动转高画质 WebP）</option>
+            <option value="always">始终压缩转 WebP（极速加载省空间）</option>
+            <option value="none">原图直传（不压缩）</option>
+          </select>
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
             <input type="checkbox" id="prefixToggle" checked />
-            自动加时间戳防重名
+            自动防重名
           </label>
         </div>
       </div>
@@ -503,9 +648,31 @@
       <div id="dropzone" class="dropzone">
         <input type="file" id="fileInput" accept="image/*" multiple hidden />
         <p class="title">点击选择图片、拖拽到此处，或直接按 Ctrl + V 粘贴截图</p>
-        <p class="hint">图片将上传至 <code id="uploadTargetPreview">images/</code>；支持 PNG / JPG / WebP / GIF / SVG（公开上传防覆盖，安全共享）</p>
+        <p class="hint">
+          上传至 <code id="uploadTargetPreview">images/</code>；默认开启<strong>上传前智能高画质压缩</strong>（大图自动优化至 ≤ 2.8 MB，SVG/GIF 自动跳过）
+        </p>
       </div>
       <div id="uploadResults" class="upload-results"></div>
+    </section>
+
+    <!-- Leaderboard Card -->
+    <section class="card" id="leaderboardSection">
+      <div class="leaderboard-header">
+        <h2 class="leaderboard-title">
+          🔥 热门点赞排行榜
+          <span id="leaderboardSub" class="leaderboard-sub">Top 10 最受欢迎配图</span>
+        </h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-sm" id="sortByLikesBtn" type="button">图库按点赞排序</button>
+          <button class="btn btn-sm" id="toggleLeaderboardBtn" type="button">收起</button>
+        </div>
+      </div>
+      <div id="leaderboardBody">
+        <div id="leaderboardList" class="leaderboard-list"></div>
+        <div id="leaderboardEmpty" class="rank-empty" style="display:none;">
+          还没有图片获赞，快点击下方图片卡片的 🤍 按钮，为喜欢的论文配图点第一个赞吧！
+        </div>
+      </div>
     </section>
 
     <!-- Gallery Card -->
@@ -516,20 +683,26 @@
 
       <div class="toolbar">
         <div class="toolbar-left">
-          <input type="search" id="searchInput" class="input" placeholder="搜索文件名或目录..." style="width:220px;" />
+          <input type="search" id="searchInput" class="input" placeholder="搜索文件名或目录..." style="width:210px;" />
           <select id="folderFilter">
             <option value="">全部目录</option>
           </select>
+          <select id="sortSelect" title="选择排序方式">
+            <option value="latest">排序：最新上传</option>
+            <option value="likes">排序：🔥 点赞数最高</option>
+            <option value="size">排序：文件从大到小</option>
+            <option value="name">排序：文件名 A-Z</option>
+          </select>
           <select id="linkMode">
-            <option value="cdn">默认复制：jsDelivr CDN（推荐）</option>
-            <option value="pages">默认复制：GitHub Pages 直链</option>
-            <option value="raw">默认复制：GitHub Raw 原链</option>
+            <option value="cdn">外链：jsDelivr CDN（推荐）</option>
+            <option value="pages">外链：GitHub Pages 直链</option>
+            <option value="raw">外链：GitHub Raw 原链</option>
           </select>
         </div>
         <div class="toolbar-right">
           <span id="statsText" class="stats">加载中...</span>
           <button class="btn btn-sm btn-danger" id="deleteEmptyFolderBtn" style="display:none;" title="仅管理员可删除空目录">删除当前空目录</button>
-          <button class="btn btn-sm" id="refreshBtn" title="获取最新目录与图片列表">实时刷新</button>
+          <button class="btn btn-sm" id="refreshBtn" title="获取最新目录、图片与点赞数">实时刷新</button>
         </div>
       </div>
 
@@ -545,11 +718,11 @@
     <div class="modal">
       <h3>连接设置（公开代理 / GitHub 直连）</h3>
       <p>
-        <strong>推荐方案（对所有人免登录开放）：</strong>部署仓库内置的 Cloudflare Worker（<code>worker/worker.js</code>）或一键部署到 Vercel 后，所有人即可直接上传、建目录与移动整理，且仅管理员可删除。
+        <strong>推荐方案（对所有人免登录开放）：</strong>通过 Vercel 导入本仓库（或部署 Cloudflare Worker）后，所有人即可直接上传、自动压缩、建目录整理和点赞，且仅管理员可删除。
       </p>
       <div class="field">
-        <label for="apiBaseInput">公开代理地址（Cloudflare Worker URL，留空则自动检测同源 /api）</label>
-        <input type="url" id="apiBaseInput" class="input" placeholder="例如：https://better-paper-image-proxy.xxx.workers.dev" />
+        <label for="apiBaseInput">公开代理地址（Cloudflare Worker 或 Vercel URL，留空则自动检测同源 /api）</label>
+        <input type="url" id="apiBaseInput" class="input" placeholder="例如：https://better-paper-image.vercel.app" />
       </div>
       <div class="field" id="passcodeField" style="display:none;">
         <label for="uploadPasscodeInput">上传口令（仅在服务端设置了 UPLOAD_PASSCODE 时需要）</label>
@@ -575,7 +748,7 @@
   <div id="adminModal" class="modal-backdrop">
     <div class="modal">
       <h3>管理员身份验证（仅管理员可删除）</h3>
-      <p id="adminModalDesc">
+      <p>
         输入你在服务端环境变量中配置的 <code>ADMIN_PASSWORD</code>。验证通过后，页面将显示图片与空目录的删除按钮（密码仅保存在当前浏览器本地）。
       </p>
       <div class="field">
@@ -647,6 +820,7 @@
       <div class="lightbox-bar">
         <strong id="lightboxTitle"></strong>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-like" id="lbLike">🤍 0</button>
           <button class="btn btn-sm" id="lbCopyUrl">复制链接</button>
           <button class="btn btn-sm" id="lbCopyMd">复制 Markdown</button>
           <button class="btn btn-sm" id="lbMove">移动目录</button>
@@ -661,16 +835,11 @@
   <div id="toast"></div>
 
   <script>
-    /**
-     * 如果你使用 Cloudflare Workers 作为后端代理，只需把部署后的 Worker URL 填到下方 defaultApiBase 中
-     * （例如 'https://better-paper-image-proxy.yourname.workers.dev'）并推送到 GitHub，
-     * 所有访客打开 https://half-lang.github.io/better-paper-image/ 即可零配置直接上传和管理！
-     * 如果你是通过 Vercel 直接导入本仓库部署，留空即可（会自动使用同源 /api/*）。
-     */
     const CONFIG = {
       owner: 'half-lang',
       repo: 'better-paper-image',
       branch: 'main',
+      likesBranch: 'likes-data',
       rootDir: 'images',
       defaultApiBase: ''
     };
@@ -678,14 +847,18 @@
     const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif']);
     let allImages = [];
     let manifestFolders = [];
+    let likesMap = {}; // { "images/...": number }
+    let pendingLikePaths = new Set();
     let currentLightboxItem = null;
     let currentMoveItem = null;
 
     // Runtime backend state
     let proxyEnabled = false;
-    let activeApiBase = ''; // '' means same-origin when proxyEnabled is true
+    let activeApiBase = '';
+    let serverMaxUploadBytes = 3.2 * 1024 * 1024;
     let requiresUploadPasscode = false;
     let isAdminVerified = false;
+    let leaderboardCollapsed = false;
 
     const els = {
       modeStatus: document.getElementById('modeStatus'),
@@ -696,20 +869,26 @@
       passcodeField: document.getElementById('passcodeField'),
       settingsModal: document.getElementById('settingsModal'),
       adminModal: document.getElementById('adminModal'),
-      adminModalDesc: document.getElementById('adminModalDesc'),
       adminPwdInput: document.getElementById('adminPwdInput'),
       adminLogoutBtn: document.getElementById('adminLogoutBtn'),
       confirmAdminBtn: document.getElementById('confirmAdminBtn'),
       uploadFolderSelect: document.getElementById('uploadFolderSelect'),
       folderInput: document.getElementById('folderInput'),
       uploadTargetPreview: document.getElementById('uploadTargetPreview'),
+      compressMode: document.getElementById('compressMode'),
       prefixToggle: document.getElementById('prefixToggle'),
       dropzone: document.getElementById('dropzone'),
       fileInput: document.getElementById('fileInput'),
       uploadResults: document.getElementById('uploadResults'),
+      leaderboardBody: document.getElementById('leaderboardBody'),
+      leaderboardList: document.getElementById('leaderboardList'),
+      leaderboardEmpty: document.getElementById('leaderboardEmpty'),
+      leaderboardSub: document.getElementById('leaderboardSub'),
+      toggleLeaderboardBtn: document.getElementById('toggleLeaderboardBtn'),
       folderBar: document.getElementById('folderBar'),
       searchInput: document.getElementById('searchInput'),
       folderFilter: document.getElementById('folderFilter'),
+      sortSelect: document.getElementById('sortSelect'),
       linkMode: document.getElementById('linkMode'),
       statsText: document.getElementById('statsText'),
       deleteEmptyFolderBtn: document.getElementById('deleteEmptyFolderBtn'),
@@ -728,6 +907,7 @@
       lightboxModal: document.getElementById('lightboxModal'),
       lightboxImg: document.getElementById('lightboxImg'),
       lightboxTitle: document.getElementById('lightboxTitle'),
+      lbLike: document.getElementById('lbLike'),
       lbDelete: document.getElementById('lbDelete'),
       toast: document.getElementById('toast'),
     };
@@ -739,6 +919,20 @@
     function getSavedApiBase() { return (localStorage.getItem('bpi_api_base') || CONFIG.defaultApiBase || '').replace(/\/+$/, ''); }
     function getAdminPassword() { return localStorage.getItem('bpi_admin_pwd') || ''; }
     function getUploadPasscode() { return localStorage.getItem('bpi_upload_passcode') || ''; }
+
+    function getLikedSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem('bpi_liked_paths') || '[]');
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+    function saveLikedSet(set) {
+      localStorage.setItem('bpi_liked_paths', JSON.stringify(Array.from(set)));
+    }
+    function isLikedByMe(path) { return getLikedSet().has(path); }
+    function getLikeCount(path) { return Number(likesMap[path]) || 0; }
 
     function canDelete() {
       if (proxyEnabled) return isAdminVerified;
@@ -753,7 +947,7 @@
           els.adminBtn.textContent = '管理员已登录';
           els.adminBtn.className = 'btn btn-danger';
         } else {
-          els.modeStatus.textContent = '公开共享模式（所有人可上传管理 · 仅管理员可删）';
+          els.modeStatus.textContent = '公开共享模式（所有人可上传点赞 · 仅管理员可删）';
           els.modeStatus.className = 'mode-badge public';
           els.adminBtn.textContent = '管理员登录';
           els.adminBtn.className = 'btn';
@@ -778,17 +972,23 @@
       els.toast.textContent = msg;
       els.toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 3200);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 3400);
+    }
+
+    function friendlyError(err, context = '') {
+      const msg = String(err?.message || err || '');
+      if (msg === 'Failed to fetch' || msg.includes('NetworkError')) {
+        return `网络连接失败（Failed to fetch）：请检查当前代理/网络是否连通，或开启「智能压缩」避免原图超过接口体积限制${context ? '（' + context + '）' : ''}`;
+      }
+      return msg;
     }
 
     function friendlyGitHubError(message, status) {
       const m = String(message || '');
       if (status === 403 && m.toLowerCase().includes('resource not accessible')) {
-        return 'Token 权限不足：请到 GitHub Fine-grained Token 设置中勾选本仓库 better-paper-image，并将 Repository permissions -> Contents 设为 Read and write（或改用公开代理模式）。';
+        return 'Token 权限不足：请在 GitHub Fine-grained Token 中勾选 better-paper-image 并将 Contents 设为 Read and write。';
       }
-      if (status === 401) {
-        return 'Token 无效或已过期，请重新检查配置。';
-      }
+      if (status === 401) return 'Token 无效或已过期，请重新检查配置。';
       return m || `HTTP ${status}`;
     }
 
@@ -803,12 +1003,8 @@
     function validateFolderPath(folderPath) {
       if (!folderPath) return { ok: false, error: '目录名称不能为空' };
       for (const seg of folderPath.split('/')) {
-        if (!seg || seg === '.' || seg === '..') {
-          return { ok: false, error: '目录名不能包含 . 或 .. 路径段' };
-        }
-        if (/[?#%*:"<>|]/.test(seg)) {
-          return { ok: false, error: '目录名不能包含 ? # % * : " < > | 等特殊字符' };
-        }
+        if (!seg || seg === '.' || seg === '..') return { ok: false, error: '目录名不能包含 . 或 .. 路径段' };
+        if (/[?#%*:"<>|]/.test(seg)) return { ok: false, error: '目录名不能包含 ? # % * : " < > | 等特殊字符' };
       }
       return { ok: true, path: folderPath };
     }
@@ -885,18 +1081,15 @@
       if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
       const passcode = getUploadPasscode();
       if (passcode) headers['X-Upload-Passcode'] = passcode;
-      if (options.admin) {
-        headers['X-Admin-Password'] = getAdminPassword();
-      }
+      if (options.admin) headers['X-Admin-Password'] = getAdminPassword();
+
       const res = await fetch(`${base}${endpoint}`, {
         method: options.method || 'GET',
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || data.message || `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
       return data;
     }
 
@@ -907,6 +1100,7 @@
       activeApiBase = '';
       requiresUploadPasscode = false;
       isAdminVerified = false;
+      serverMaxUploadBytes = 3.2 * 1024 * 1024;
 
       for (const base of candidates) {
         try {
@@ -919,7 +1113,9 @@
             proxyEnabled = true;
             activeApiBase = base;
             requiresUploadPasscode = Boolean(data.requiresUploadPasscode);
-            // Re-validate saved admin password silently
+            if (typeof data.maxUploadBytes === 'number' && data.maxUploadBytes > 0) {
+              serverMaxUploadBytes = data.maxUploadBytes;
+            }
             if (getAdminPassword()) {
               try {
                 await apiFetch('/api/admin-check', { method: 'POST', admin: true });
@@ -931,7 +1127,7 @@
             break;
           }
         } catch {
-          // Ignore and fall back
+          // ignore
         }
       }
       updateStatusUI();
@@ -948,6 +1144,259 @@
       return { mode: 'pat', token };
     }
 
+    // ============ Smart Client-Side Image Compression ============
+    function canvasToBlob(canvas, mime, quality) {
+      return new Promise(resolve => canvas.toBlob(b => resolve(b), mime, quality));
+    }
+
+    function replaceExtension(filename, newExt) {
+      const idx = filename.lastIndexOf('.');
+      return idx > 0 ? `${filename.slice(0, idx)}.${newExt}` : `${filename}.${newExt}`;
+    }
+
+    async function compressImageIfNeeded(file, mode) {
+      const origSize = file.size;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      // Never touch SVG or GIF (preserve vector & animation)
+      if (mode === 'none' || ext === 'svg' || ext === 'gif' || file.type === 'image/svg+xml' || file.type === 'image/gif') {
+        return { blob: file, filename: file.name, compressed: false, origSize, finalSize: origSize };
+      }
+
+      const safeBudget = Math.min(2.8 * 1024 * 1024, Math.floor(serverMaxUploadBytes * 0.88));
+      if (mode === 'smart' && origSize <= safeBudget) {
+        return { blob: file, filename: file.name, compressed: false, origSize, finalSize: origSize };
+      }
+
+      // Decode image
+      let imgSource = null;
+      let width = 0;
+      let height = 0;
+      if (typeof createImageBitmap === 'function') {
+        imgSource = await createImageBitmap(file);
+        width = imgSource.width;
+        height = imgSource.height;
+      } else {
+        imgSource = await new Promise((resolve, reject) => {
+          const img = new Image();
+          const u = URL.createObjectURL(file);
+          img.onload = () => { URL.revokeObjectURL(u); resolve(img); };
+          img.onerror = e => { URL.revokeObjectURL(u); reject(e); };
+          img.src = u;
+        });
+        width = imgSource.naturalWidth || imgSource.width;
+        height = imgSource.naturalHeight || imgSource.height;
+      }
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      let bestBlob = null;
+      let outMime = 'image/webp';
+      let outExt = 'webp';
+
+      // Probe WebP support quickly
+      canvas.width = 2;
+      canvas.height = 2;
+      const probe = await canvasToBlob(canvas, 'image/webp', 0.9);
+      if (!probe || probe.type !== 'image/webp') {
+        outMime = 'image/jpeg';
+        outExt = 'jpg';
+      }
+
+      const qualities = mode === 'always' ? [0.88, 0.80, 0.72] : [0.92, 0.85, 0.78, 0.70];
+      let scale = 1.0;
+
+      for (let scaleStep = 0; scaleStep < 5; scaleStep++) {
+        const w = Math.max(1, Math.round(width * scale));
+        const h = Math.max(1, Math.round(height * scale));
+        canvas.width = w;
+        canvas.height = h;
+        if (outMime === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          ctx.clearRect(0, 0, w, h);
+        }
+        ctx.drawImage(imgSource, 0, 0, w, h);
+
+        for (const q of qualities) {
+          const blob = await canvasToBlob(canvas, outMime, q);
+          if (!blob) continue;
+          if (!bestBlob || blob.size < bestBlob.size) bestBlob = blob;
+          if (blob.size <= safeBudget) {
+            bestBlob = blob;
+            scaleStep = 99;
+            break;
+          }
+        }
+        scale *= 0.84;
+      }
+
+      if (typeof imgSource.close === 'function') imgSource.close();
+
+      // If compression didn't reduce size and original is within budget, keep original
+      if (!bestBlob || (bestBlob.size >= origSize && origSize <= safeBudget)) {
+        return { blob: file, filename: file.name, compressed: false, origSize, finalSize: origSize };
+      }
+
+      return {
+        blob: bestBlob,
+        filename: replaceExtension(file.name || `paste_${Date.now()}.png`, outExt),
+        compressed: true,
+        origSize,
+        finalSize: bestBlob.size,
+        format: outExt.toUpperCase()
+      };
+    }
+
+    // ============ Likes & Leaderboard ============
+    async function loadLikes() {
+      if (proxyEnabled) {
+        try {
+          const data = await apiFetch('/api/likes');
+          likesMap = (data && data.likes && typeof data.likes === 'object') ? data.likes : {};
+          return;
+        } catch {
+          // ignore
+        }
+      }
+      // Static fallback from likes-data branch via jsDelivr / raw
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${CONFIG.owner}/${CONFIG.repo}/${CONFIG.likesBranch}/likes.json?t=${Date.now()}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') likesMap = data;
+        }
+      } catch {
+        // ignore if branch not created yet
+      }
+    }
+
+    function getTopRankedItems(limit = 10) {
+      return allImages
+        .map(item => ({ item, likes: getLikeCount(item.path) }))
+        .filter(x => x.likes > 0)
+        .sort((a, b) => b.likes - a.likes || a.item.name.localeCompare(b.item.name, 'zh-CN'))
+        .slice(0, limit);
+    }
+
+    function renderLeaderboard() {
+      const ranked = getTopRankedItems(10);
+      const totalLikes = allImages.reduce((sum, img) => sum + getLikeCount(img.path), 0);
+      els.leaderboardSub.textContent = `Top 10 最受欢迎配图 · 累计 ${totalLikes} 次点赞`;
+      els.leaderboardBody.style.display = leaderboardCollapsed ? 'none' : 'block';
+      els.toggleLeaderboardBtn.textContent = leaderboardCollapsed ? '展开' : '收起';
+
+      if (ranked.length === 0) {
+        els.leaderboardList.innerHTML = '';
+        els.leaderboardEmpty.style.display = 'block';
+        return;
+      }
+      els.leaderboardEmpty.style.display = 'none';
+      els.leaderboardList.innerHTML = '';
+
+      const medals = ['🥇', '🥈', '🥉'];
+      const frag = document.createDocumentFragment();
+      ranked.forEach(({ item, likes }, idx) => {
+        const urls = buildUrls(item.path);
+        const row = document.createElement('div');
+        row.className = `rank-item${idx < 3 ? ` top-${idx + 1}` : ''}`;
+
+        const badge = document.createElement('div');
+        badge.className = 'rank-badge';
+        badge.textContent = idx < 3 ? medals[idx] : String(idx + 1);
+
+        const img = document.createElement('img');
+        img.className = 'rank-thumb';
+        img.loading = 'lazy';
+        img.alt = item.name;
+        img.src = urls.cdn;
+        img.onerror = () => { if (img.src !== urls.raw) img.src = urls.raw; };
+        img.onclick = () => openLightbox(item);
+
+        const info = document.createElement('div');
+        info.className = 'rank-info';
+        const name = document.createElement('div');
+        name.className = 'rank-name';
+        name.textContent = item.name;
+        name.title = item.path;
+        name.onclick = () => openLightbox(item);
+        const meta = document.createElement('div');
+        meta.className = 'rank-meta';
+        meta.textContent = `${item.folder || 'images/'} · ${formatBytes(item.size)}`;
+        info.append(name, meta);
+
+        const likeBtn = document.createElement('button');
+        const liked = isLikedByMe(item.path);
+        likeBtn.className = `btn btn-sm btn-like${liked ? ' liked' : ''}`;
+        likeBtn.textContent = `${liked ? '❤️' : '🤍'} ${likes}`;
+        likeBtn.onclick = () => toggleLike(item);
+
+        row.append(badge, img, info, likeBtn);
+        frag.appendChild(row);
+      });
+      els.leaderboardList.appendChild(frag);
+    }
+
+    async function toggleLike(item) {
+      if (!proxyEnabled) {
+        showToast('点赞功能需要连接公开代理服务（Vercel / Cloudflare Worker）以同步共享排行榜');
+        return;
+      }
+      if (pendingLikePaths.has(item.path)) return;
+      pendingLikePaths.add(item.path);
+
+      const likedSet = getLikedSet();
+      const wasLiked = likedSet.has(item.path);
+      const action = wasLiked ? 'unlike' : 'like';
+      const prevCount = getLikeCount(item.path);
+
+      // Optimistic update
+      if (wasLiked) likedSet.delete(item.path);
+      else likedSet.add(item.path);
+      saveLikedSet(likedSet);
+      likesMap[item.path] = Math.max(0, prevCount + (wasLiked ? -1 : 1));
+      renderLeaderboard();
+      renderGallery();
+      syncLightboxLikeButton();
+
+      try {
+        const res = await apiFetch('/api/like', {
+          method: 'POST',
+          body: { path: item.path, action }
+        });
+        if (res && res.likes && typeof res.likes === 'object') {
+          likesMap = res.likes;
+        } else if (typeof res.count === 'number') {
+          likesMap[item.path] = res.count;
+        }
+        renderLeaderboard();
+        renderGallery();
+        syncLightboxLikeButton();
+      } catch (err) {
+        // Revert optimistic update on failure
+        if (wasLiked) likedSet.add(item.path);
+        else likedSet.delete(item.path);
+        saveLikedSet(likedSet);
+        likesMap[item.path] = prevCount;
+        renderLeaderboard();
+        renderGallery();
+        syncLightboxLikeButton();
+        showToast(`点赞失败：${friendlyError(err)}`);
+      } finally {
+        pendingLikePaths.delete(item.path);
+      }
+    }
+
+    function syncLightboxLikeButton() {
+      if (!currentLightboxItem) return;
+      const liked = isLikedByMe(currentLightboxItem.path);
+      const count = getLikeCount(currentLightboxItem.path);
+      els.lbLike.className = `btn btn-sm btn-like${liked ? ' liked' : ''}`;
+      els.lbLike.textContent = `${liked ? '❤️' : '🤍'} ${count}`;
+    }
+
+    // ============ Folders & Gallery ============
     function getAllFolders() {
       const set = new Set();
       for (const f of manifestFolders) {
@@ -1070,12 +1519,8 @@
       };
 
       els.folderBar.appendChild(makeChip('全部', '', allImages.length));
-      if (rootCount > 0) {
-        els.folderBar.appendChild(makeChip('根目录', '__root__', rootCount));
-      }
-      for (const f of folders) {
-        els.folderBar.appendChild(makeChip(f, f, countByFolder.get(f) || 0));
-      }
+      if (rootCount > 0) els.folderBar.appendChild(makeChip('根目录', '__root__', rootCount));
+      for (const f of folders) els.folderBar.appendChild(makeChip(f, f, countByFolder.get(f) || 0));
 
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
@@ -1089,13 +1534,27 @@
     function renderGallery() {
       const q = els.searchInput.value.trim().toLowerCase();
       const folder = els.folderFilter.value;
-      const filtered = allImages.filter(item => {
+      const sortMode = els.sortSelect.value || 'latest';
+
+      let filtered = allImages.filter(item => {
         const itemFolder = normalizeFolderPath(item.folder);
         if (folder === '__root__' && itemFolder !== '') return false;
         if (folder && folder !== '__root__' && itemFolder !== folder) return false;
         if (q && !item.name.toLowerCase().includes(q) && !item.path.toLowerCase().includes(q)) return false;
         return true;
       });
+
+      if (sortMode === 'likes') {
+        filtered = [...filtered].sort((a, b) => getLikeCount(b.path) - getLikeCount(a.path));
+      } else if (sortMode === 'size') {
+        filtered = [...filtered].sort((a, b) => (b.size || 0) - (a.size || 0));
+      } else if (sortMode === 'name') {
+        filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+      }
+
+      // Compute top-3 badge map for visual delight
+      const topRankMap = new Map();
+      getTopRankedItems(3).forEach((entry, idx) => topRankMap.set(entry.item.path, idx + 1));
 
       els.statsText.textContent = `共 ${allImages.length} 张图片，${getAllFolders().length} 个目录（当前显示 ${filtered.length} 张）`;
       els.gallery.innerHTML = '';
@@ -1108,7 +1567,9 @@
       els.emptyState.style.display = 'none';
 
       const allowDel = canDelete();
+      const medals = { 1: '🥇 TOP 1', 2: '🥈 TOP 2', 3: '🥉 TOP 3' };
       const frag = document.createDocumentFragment();
+
       for (const item of filtered) {
         const urls = buildUrls(item.path);
         const card = document.createElement('div');
@@ -1117,6 +1578,14 @@
         const thumbWrap = document.createElement('div');
         thumbWrap.className = 'thumb-wrap';
         thumbWrap.onclick = () => openLightbox(item);
+
+        const rank = topRankMap.get(item.path);
+        if (rank) {
+          const pill = document.createElement('span');
+          pill.className = 'card-rank-pill';
+          pill.textContent = medals[rank];
+          thumbWrap.appendChild(pill);
+        }
 
         const img = document.createElement('img');
         img.loading = 'lazy';
@@ -1146,6 +1615,14 @@
         const actions = document.createElement('div');
         actions.className = 'img-actions';
 
+        const liked = isLikedByMe(item.path);
+        const likes = getLikeCount(item.path);
+        const btnLike = document.createElement('button');
+        btnLike.className = `btn btn-sm btn-like${liked ? ' liked' : ''}`;
+        btnLike.textContent = `${liked ? '❤️' : '🤍'} ${likes}`;
+        btnLike.title = liked ? '取消点赞' : '给这张图点赞';
+        btnLike.onclick = () => toggleLike(item);
+
         const btnUrl = document.createElement('button');
         btnUrl.className = 'btn btn-sm';
         btnUrl.textContent = '复制外链';
@@ -1153,7 +1630,8 @@
 
         const btnMd = document.createElement('button');
         btnMd.className = 'btn btn-sm';
-        btnMd.textContent = 'Markdown';
+        btnMd.textContent = 'MD';
+        btnMd.title = '复制 Markdown';
         btnMd.onclick = () => copyText(`![${item.name}](${getPreferredUrl(item.path)})`, 'Markdown');
 
         const btnMove = document.createElement('button');
@@ -1166,7 +1644,7 @@
         btnDl.textContent = '下载';
         btnDl.onclick = () => downloadImage(item);
 
-        actions.append(btnUrl, btnMd, btnMove, btnDl);
+        actions.append(btnLike, btnUrl, btnMd, btnMove, btnDl);
 
         if (allowDel) {
           const btnDel = document.createElement('button');
@@ -1183,18 +1661,23 @@
       els.gallery.appendChild(frag);
     }
 
+    async function loadAllData(forceLive = false) {
+      await Promise.all([loadImages(forceLive), loadLikes()]);
+      renderFolderControls();
+      renderLeaderboard();
+      renderGallery();
+    }
+
     async function loadImages(forceLive = false) {
       if (proxyEnabled) {
         try {
           const data = await apiFetch('/api/list');
           allImages = Array.isArray(data.images) ? data.images : [];
           manifestFolders = Array.isArray(data.folders) ? data.folders : [];
-          renderFolderControls();
-          renderGallery();
-          if (forceLive) showToast('已同步最新目录与图片');
+          if (forceLive) showToast('已同步最新目录、图片与排行榜');
           return;
         } catch (err) {
-          if (forceLive) showToast(`同步失败：${err.message}`);
+          if (forceLive) showToast(`同步失败：${friendlyError(err)}`);
         }
       }
 
@@ -1205,22 +1688,18 @@
             const data = await res.json();
             allImages = Array.isArray(data.images) ? data.images : [];
             manifestFolders = Array.isArray(data.folders) ? data.folders : [];
-            renderFolderControls();
-            renderGallery();
             return;
           }
         } catch {
-          // fallback to GitHub API
+          // fallback
         }
       }
 
-      // Direct GitHub API fallback
       els.statsText.textContent = '正在从 GitHub API 拉取...';
       try {
         const headers = { Accept: 'application/vnd.github+json' };
         const token = getToken();
         if (token) headers.Authorization = `Bearer ${token}`;
-
         const res = await fetch(
           `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/git/trees/${CONFIG.branch}?recursive=1`,
           { headers }
@@ -1252,12 +1731,10 @@
           })
           .reverse();
 
-        renderFolderControls();
-        renderGallery();
         if (forceLive) showToast('已从 GitHub API 同步最新列表');
       } catch (err) {
-        els.statsText.textContent = '加载失败（可能触发 GitHub API 频率限制）';
-        showToast(`刷新失败: ${err.message}`);
+        els.statsText.textContent = '加载失败（网络超时或触发 API 限制）';
+        showToast(`刷新失败：${friendlyError(err)}`);
       }
     }
 
@@ -1336,7 +1813,7 @@
         els.newFolderModal.classList.remove('open');
         showToast(existed ? `目录 ${targetFolder} 已存在，已为你选中` : `已新建目录：${targetFolder}`);
       } catch (err) {
-        showToast(`新建目录失败：${err.message}`);
+        showToast(`新建目录失败：${friendlyError(err)}`);
       } finally {
         els.confirmNewFolderBtn.disabled = false;
         els.confirmNewFolderBtn.textContent = '创建目录';
@@ -1397,7 +1874,6 @@
             const blobData = await blobRes.json();
             base64Content = (blobData.content || '').replace(/\n/g, '');
           }
-
           const putRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(newPath)}`, {
             method: 'PUT',
             headers,
@@ -1407,7 +1883,6 @@
             const e = await putRes.json().catch(() => ({}));
             throw new Error(friendlyGitHubError(e.message, putRes.status));
           }
-
           const delRes = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodePath(oldPath)}`, {
             method: 'DELETE',
             headers,
@@ -1419,16 +1894,29 @@
           }
         }
 
+        // Preserve local like state across move
+        if (likesMap[oldPath]) {
+          likesMap[newPath] = (Number(likesMap[newPath]) || 0) + (Number(likesMap[oldPath]) || 0);
+          delete likesMap[oldPath];
+        }
+        const likedSet = getLikedSet();
+        if (likedSet.has(oldPath)) {
+          likedSet.delete(oldPath);
+          likedSet.add(newPath);
+          saveLikedSet(likedSet);
+        }
+
         currentMoveItem.path = newPath;
         currentMoveItem.folder = destFolder;
         if (destFolder && !manifestFolders.includes(destFolder)) manifestFolders.push(destFolder);
         els.moveModal.classList.remove('open');
         els.lightboxModal.classList.remove('open');
         renderFolderControls();
+        renderLeaderboard();
         renderGallery();
         showToast(`已移动到 ${destFolder || 'images/'}`);
       } catch (err) {
-        showToast(`移动失败：${err.message}`);
+        showToast(`移动失败：${friendlyError(err)}`);
       } finally {
         els.confirmMoveBtn.disabled = false;
         els.confirmMoveBtn.textContent = '确认移动';
@@ -1474,17 +1962,18 @@
           }
         }
 
+        delete likesMap[item.path];
         allImages = allImages.filter(x => x.path !== item.path);
         els.lightboxModal.classList.remove('open');
         renderFolderControls();
+        renderLeaderboard();
         renderGallery();
         showToast(`已删除：${item.name}`);
       } catch (err) {
-        showToast(`删除失败：${err.message}`);
+        showToast(`删除失败：${friendlyError(err)}`);
       }
     }
 
-    // Admin-Only Delete Empty Folder
     async function deleteCurrentEmptyFolder() {
       const folder = els.folderFilter.value;
       if (!folder || folder === '__root__' || !canDelete()) return;
@@ -1517,14 +2006,13 @@
             throw new Error(friendlyGitHubError(e.message, delRes.status));
           }
         }
-
         manifestFolders = manifestFolders.filter(f => f !== folder);
         els.folderFilter.value = '';
         renderFolderControls();
         renderGallery();
         showToast(`已删除空目录：${folder}`);
       } catch (err) {
-        showToast(`删除目录失败：${err.message}`);
+        showToast(`删除目录失败：${friendlyError(err)}`);
       }
     }
 
@@ -1538,6 +2026,7 @@
       };
       els.lightboxTitle.textContent = `${item.path} (${formatBytes(item.size)})`;
       els.lbDelete.style.display = canDelete() ? 'inline-flex' : 'none';
+      syncLightboxLikeButton();
       els.lightboxModal.classList.add('open');
     }
 
@@ -1545,7 +2034,7 @@
       return name.replace(/[^\w.\-\u4e00-\u9fa5]/g, '_');
     }
 
-    function fileToBase64(file) {
+    function blobToBase64(blob) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1553,7 +2042,7 @@
           resolve(result.includes(',') ? result.split(',')[1] : result);
         };
         reader.onerror = reject;
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(blob);
       });
     }
 
@@ -1570,15 +2059,27 @@
         if (!v.ok) { showToast(v.error); return; }
       }
       const addPrefix = els.prefixToggle.checked;
+      const compMode = els.compressMode.value || 'smart';
 
       for (const file of files) {
         const row = document.createElement('div');
         row.className = 'upload-item';
-        row.textContent = `正在上传 ${file.name} (${formatBytes(file.size)})...`;
+        row.textContent = `正在处理 ${file.name} (${formatBytes(file.size)})...`;
         els.uploadResults.prepend(row);
 
         try {
-          const base64 = await fileToBase64(file);
+          const processed = await compressImageIfNeeded(file, compMode);
+          if (processed.compressed) {
+            row.textContent = `压缩完成 (${formatBytes(processed.origSize)} → ${formatBytes(processed.finalSize)})，正在上传...`;
+          } else {
+            row.textContent = `正在上传 ${processed.filename} (${formatBytes(processed.finalSize)})...`;
+          }
+
+          if (cap.mode === 'proxy' && processed.finalSize > serverMaxUploadBytes) {
+            throw new Error(`图片压缩后仍为 ${formatBytes(processed.finalSize)}，超过当前接口上限 ${formatBytes(serverMaxUploadBytes)}`);
+          }
+
+          const base64 = await blobToBase64(processed.blob);
           let fullPath = '';
           let finalName = '';
 
@@ -1587,7 +2088,7 @@
               method: 'POST',
               body: {
                 folder: cleanFolder,
-                filename: file.name || `paste_${Date.now()}.png`,
+                filename: processed.filename,
                 content: base64,
                 addPrefix,
               }
@@ -1595,7 +2096,7 @@
             fullPath = res.path;
             finalName = res.name;
           } else {
-            const safeName = sanitizeFilename(file.name || `paste_${Date.now()}.png`);
+            const safeName = sanitizeFilename(processed.filename || `paste_${Date.now()}.png`);
             const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
             finalName = addPrefix ? `${stamp}_${safeName}` : safeName;
             fullPath = cleanFolder ? `${CONFIG.rootDir}/${cleanFolder}/${finalName}` : `${CONFIG.rootDir}/${finalName}`;
@@ -1625,12 +2126,13 @@
             name: finalName,
             path: fullPath,
             folder: cleanFolder,
-            size: file.size,
+            size: processed.finalSize,
             ext: finalName.split('.').pop().toLowerCase(),
             updatedAt: new Date().toISOString()
           });
           if (cleanFolder && !manifestFolders.includes(cleanFolder)) manifestFolders.push(cleanFolder);
           renderFolderControls();
+          renderLeaderboard();
           renderGallery();
 
           row.innerHTML = '';
@@ -1640,6 +2142,14 @@
           const code = document.createElement('code');
           code.textContent = fullPath;
           info.append(strong, code);
+
+          if (processed.compressed) {
+            const savedPct = Math.max(1, Math.round((1 - processed.finalSize / processed.origSize) * 100));
+            const tag = document.createElement('span');
+            tag.className = 'compress-tag';
+            tag.textContent = `已自动压缩 ${formatBytes(processed.origSize)} → ${formatBytes(processed.finalSize)} (${processed.format}, -${savedPct}%)`;
+            info.appendChild(tag);
+          }
 
           const btns = document.createElement('div');
           btns.style.display = 'flex';
@@ -1666,12 +2176,12 @@
           showToast(`上传成功：${finalName}`);
         } catch (err) {
           row.className = 'upload-item error';
-          row.textContent = `上传失败 (${file.name})：${err.message}`;
+          row.textContent = `上传失败 (${file.name})：${friendlyError(err, formatBytes(file.size))}`;
         }
       }
     }
 
-    // Settings & Admin modals
+    // Settings & Admin Modals
     function openSettingsModal() {
       els.apiBaseInput.value = getSavedApiBase();
       els.uploadPasscodeInput.value = getUploadPasscode();
@@ -1681,7 +2191,7 @@
 
     function openAdminModal() {
       if (!proxyEnabled) {
-        showToast('当前未连接公开代理服务；请先部署 Cloudflare Worker / Vercel 并在连接设置中启用');
+        showToast('当前未连接公开代理服务；请先部署 Vercel / Cloudflare Worker');
         openSettingsModal();
         return;
       }
@@ -1708,7 +2218,7 @@
         localStorage.removeItem('bpi_admin_pwd');
         isAdminVerified = false;
         updateStatusUI();
-        showToast(`验证失败：${err.message}`);
+        showToast(`验证失败：${friendlyError(err)}`);
       } finally {
         els.confirmAdminBtn.disabled = false;
         els.confirmAdminBtn.textContent = '验证登录';
@@ -1727,7 +2237,7 @@
       if (tokVal) localStorage.setItem('bpi_gh_token', tokVal); else localStorage.removeItem('bpi_gh_token');
       els.settingsModal.classList.remove('open');
       await detectProxy();
-      await loadImages(false);
+      await loadAllData(false);
       showToast('配置已保存');
     };
     document.getElementById('clearSettingsBtn').onclick = async () => {
@@ -1769,6 +2279,16 @@
     els.confirmMoveBtn.onclick = moveImage;
     els.deleteEmptyFolderBtn.onclick = deleteCurrentEmptyFolder;
 
+    els.toggleLeaderboardBtn.onclick = () => {
+      leaderboardCollapsed = !leaderboardCollapsed;
+      renderLeaderboard();
+    };
+    document.getElementById('sortByLikesBtn').onclick = () => {
+      els.sortSelect.value = 'likes';
+      renderGallery();
+      els.gallery.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     els.uploadFolderSelect.onchange = () => {
       if (els.uploadFolderSelect.value === '__custom__') { els.folderInput.focus(); return; }
       els.folderInput.value = els.uploadFolderSelect.value;
@@ -1795,8 +2315,10 @@
 
     els.searchInput.oninput = renderGallery;
     els.folderFilter.onchange = () => { renderFolderControls(); renderGallery(); };
-    document.getElementById('refreshBtn').onclick = () => loadImages(true);
+    els.sortSelect.onchange = renderGallery;
+    document.getElementById('refreshBtn').onclick = () => loadAllData(true);
 
+    els.lbLike.onclick = () => currentLightboxItem && toggleLike(currentLightboxItem);
     document.getElementById('lbCopyUrl').onclick = () => currentLightboxItem && copyText(getPreferredUrl(currentLightboxItem.path), '图片外链');
     document.getElementById('lbCopyMd').onclick = () => currentLightboxItem && copyText(`![${currentLightboxItem.name}](${getPreferredUrl(currentLightboxItem.path)})`, 'Markdown');
     document.getElementById('lbMove').onclick = () => currentLightboxItem && openMoveModal(currentLightboxItem);
@@ -1811,7 +2333,7 @@
     (async () => {
       updateUploadTargetPreview();
       await detectProxy();
-      await loadImages(false);
+      await loadAllData(false);
     })();
   </script>
 </body>

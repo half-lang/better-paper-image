@@ -5,6 +5,7 @@ const {
   encodeGitHubPath,
   getRepoConfig,
   ghFetch,
+  mutateLikes,
   normalizePath,
   parseJsonBody,
   sendJson,
@@ -53,6 +54,17 @@ module.exports = async (req, res) => {
   if (!delRes.ok) {
     return sendJson(res, delRes.status, { error: delRes.data?.message || `删除失败 (${delRes.status})` });
   }
+
+  // Best-effort: remove likes entry for deleted image
+  await mutateLikes(
+    cfg,
+    (likes) => {
+      if (!likes[targetPath]) return false;
+      delete likes[targetPath];
+      return true;
+    },
+    `cleanup likes: ${targetPath}`
+  ).catch(() => {});
 
   return sendJson(res, 200, { ok: true, deleted: targetPath });
 };
