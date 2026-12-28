@@ -2,8 +2,8 @@
   "owner": "half-lang",
   "repo": "better-paper-image",
   "branch": "main",
-  "updatedAt": "2026-12-28T14:30:07.533297Z",
-  "count": 21,
+  "updatedAt": "2026-12-28T14:30:59.404798Z",
+  "count": 24,
   "folders": [
     "Loong_Analysis",
     "Loong_Analysis/Loong_FrameWork",
@@ -11,6 +11,30 @@
     "论文主图"
   ],
   "images": [
+    {
+      "name": "20261228143044_b6hg_34_对照叙事_用几何模型解释树冠畸变_AAAI2026.png",
+      "path": "images/论文主图/20261228143044_b6hg_34_对照叙事_用几何模型解释树冠畸变_AAAI2026.png",
+      "folder": "论文主图",
+      "size": 637970,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:30:44+08:00"
+    },
+    {
+      "name": "20261228143029_1gg4_33_方法框架_用波形与人物姿势代替长标签_AAAI2025.png",
+      "path": "images/论文主图/20261228143029_1gg4_33_方法框架_用波形与人物姿势代替长标签_AAAI2025.png",
+      "folder": "论文主图",
+      "size": 416297,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:30:29+08:00"
+    },
+    {
+      "name": "20261228143018_c53z_32_视觉演示_同一团烟雾的三个去向_CVPR2025.png",
+      "path": "images/论文主图/20261228143018_c53z_32_视觉演示_同一团烟雾的三个去向_CVPR2025.png",
+      "folder": "论文主图",
+      "size": 948907,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:30:18+08:00"
+    },
     {
       "name": "20261228142952_tv9h_31_数据叙事_轮廓相同_内部密度不同_NeurIPS2026.png",
       "path": "images/论文主图/20261228142952_tv9h_31_数据叙事_轮廓相同_内部密度不同_NeurIPS2026.png",
