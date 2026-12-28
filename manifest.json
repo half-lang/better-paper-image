@@ -2,8 +2,8 @@
   "owner": "half-lang",
   "repo": "better-paper-image",
   "branch": "main",
-  "updatedAt": "2026-12-28T14:28:13.441274Z",
-  "count": 17,
+  "updatedAt": "2026-12-28T14:30:07.533297Z",
+  "count": 21,
   "folders": [
     "Loong_Analysis",
     "Loong_Analysis/Loong_FrameWork",
@@ -11,6 +11,38 @@
     "论文主图"
   ],
   "images": [
+    {
+      "name": "20261228142952_tv9h_31_数据叙事_轮廓相同_内部密度不同_NeurIPS2026.png",
+      "path": "images/论文主图/20261228142952_tv9h_31_数据叙事_轮廓相同_内部密度不同_NeurIPS2026.png",
+      "folder": "论文主图",
+      "size": 205404,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:29:52+08:00"
+    },
+    {
+      "name": "20261228142938_53zj_30_数据叙事_为抽象坐标配上真实输入_ACL2026.png",
+      "path": "images/论文主图/20261228142938_53zj_30_数据叙事_为抽象坐标配上真实输入_ACL2026.png",
+      "folder": "论文主图",
+      "size": 228701,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:29:39+08:00"
+    },
+    {
+      "name": "20261228142927_9ar9_29_机制示意_同一组色块贯穿三种表示_AAAI2025.png",
+      "path": "images/论文主图/20261228142927_9ar9_29_机制示意_同一组色块贯穿三种表示_AAAI2025.png",
+      "folder": "论文主图",
+      "size": 118648,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:29:28+08:00"
+    },
+    {
+      "name": "20261228142915_dexm_28_方法框架_让解码结果直接落入场景_CVPR2026.png",
+      "path": "images/论文主图/20261228142915_dexm_28_方法框架_让解码结果直接落入场景_CVPR2026.png",
+      "folder": "论文主图",
+      "size": 711507,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:29:16+08:00"
+    },
     {
       "name": "20261228142802_0u3z_24_方法框架_三个任务共用一条预测流程_AAAI2026.png",
       "path": "images/论文主图/20261228142802_0u3z_24_方法框架_三个任务共用一条预测流程_AAAI2026.png",
