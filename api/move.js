@@ -6,6 +6,7 @@ const {
   getRepoConfig,
   ghFetch,
   normalizePath,
+  parseJsonBody,
   sendJson,
   setCors,
   validateRelativeFolder,
@@ -20,7 +21,7 @@ module.exports = async (req, res) => {
   if (!cfg.token) return sendJson(res, 500, { error: '服务端尚未配置 GITHUB_TOKEN 环境变量' });
   if (!checkPublicPasscode(req)) return sendJson(res, 403, { error: '上传口令错误' });
 
-  const body = req.body || {};
+  const body = await parseJsonBody(req);
   const oldPath = normalizePath(body.oldPath);
   const destFolderNorm = normalizePath(body.destFolder);
   const vf = validateRelativeFolder(destFolderNorm);

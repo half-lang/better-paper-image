@@ -6,6 +6,7 @@ const {
   getRepoConfig,
   ghFetch,
   normalizePath,
+  parseJsonBody,
   sendJson,
   setCors,
 } = require('./_shared');
@@ -21,7 +22,7 @@ module.exports = async (req, res) => {
   const auth = checkAdmin(req);
   if (!auth.ok) return sendJson(res, 403, { error: auth.error });
 
-  const body = req.body || {};
+  const body = await parseJsonBody(req);
   const targetPath = normalizePath(body.path);
   if (!targetPath.startsWith(`${ROOT_DIR}/`) || targetPath === `${ROOT_DIR}/.gitkeep`) {
     return sendJson(res, 400, { error: '仅允许删除 images/ 下的图片或子目录占位文件' });

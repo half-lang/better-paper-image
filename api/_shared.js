@@ -15,6 +15,20 @@ function sendJson(res, status, data) {
   res.status(status).json(data);
 }
 
+async function parseJsonBody(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    return req.body;
+  }
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { return {}; }
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString('utf8');
+  if (!raw) return {};
+  try { return JSON.parse(raw); } catch { return {}; }
+}
+
 function safeEqual(a, b) {
   const s1 = String(a || '');
   const s2 = String(b || '');
@@ -106,6 +120,7 @@ module.exports = {
   MAX_UPLOAD_BYTES,
   setCors,
   sendJson,
+  parseJsonBody,
   normalizePath,
   validateRelativeFolder,
   sanitizeFilename,
