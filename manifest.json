@@ -2,13 +2,21 @@
   "owner": "half-lang",
   "repo": "better-paper-image",
   "branch": "main",
-  "updatedAt": "2026-12-28T08:34:04.226262Z",
-  "count": 1,
+  "updatedAt": "2026-12-28T08:34:18.910001Z",
+  "count": 2,
   "folders": [
     "sample",
     "论文主图"
   ],
   "images": [
+    {
+      "name": "20261228083406_zc1k_微信图片_20261223230457_96_8.jpg",
+      "path": "images/论文主图/20261228083406_zc1k_微信图片_20261223230457_96_8.jpg",
+      "folder": "论文主图",
+      "size": 181455,
+      "ext": "jpg",
+      "updatedAt": "2026-12-28T16:34:06+08:00"
+    },
     {
       "name": "welcome-better-paper-image.svg",
       "path": "images/sample/welcome-better-paper-image.svg",
