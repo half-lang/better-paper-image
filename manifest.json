@@ -2,8 +2,8 @@
   "owner": "half-lang",
   "repo": "better-paper-image",
   "branch": "main",
-  "updatedAt": "2026-12-28T14:36:02.828621Z",
-  "count": 35,
+  "updatedAt": "2026-12-28T14:36:53.430666Z",
+  "count": 37,
   "folders": [
     "Loong_Analysis",
     "Loong_Analysis/Loong_FrameWork",
@@ -11,6 +11,22 @@
     "论文主图"
   ],
   "images": [
+    {
+      "name": "20261228143625_4md4_49_机制示意_用可行域说明两种动作生成策略_AAAI2025.png",
+      "path": "images/论文主图/20261228143625_4md4_49_机制示意_用可行域说明两种动作生成策略_AAAI2025.png",
+      "folder": "论文主图",
+      "size": 122956,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:36:25+08:00"
+    },
+    {
+      "name": "20261228143615_d979_48_视觉演示_让算法结果在同一个局部接受比较_AAAI2025.png",
+      "path": "images/论文主图/20261228143615_d979_48_视觉演示_让算法结果在同一个局部接受比较_AAAI2025.png",
+      "folder": "论文主图",
+      "size": 610745,
+      "ext": "png",
+      "updatedAt": "2026-12-28T22:36:15+08:00"
+    },
     {
       "name": "20261228143548_iubu_47_对照叙事_用移动窗口解释自适应分段_AAAI2026.png",
       "path": "images/论文主图/20261228143548_iubu_47_对照叙事_用移动窗口解释自适应分段_AAAI2026.png",
